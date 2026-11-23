@@ -254,19 +254,23 @@ Kirby::plugin('kirbypure/blocks', [
             }
 
             /*
-             * Unlazy
-             *
-             * Keep the original `defer init` behavior.
-             * It is therefore loaded separately from the normal JS loop.
+             * Unlazy: load the library without automatic `init`.
+             * Initialize only images prepared with data-src/data-srcset.
              */
             $unlazyUrl = $assetUrl(
                 '/media/plugins/kirbypure/blocks/js/unlazy.with-hashing.iife.js'
+            );
+            $unlazyInitUrl = $assetUrl(
+                '/media/plugins/kirbypure/blocks/js/pure-unlazy-init.js'
             );
 
             $unlazy =
                 '<script src="' .
                 htmlspecialchars($unlazyUrl, ENT_QUOTES, 'UTF-8') .
-                '" defer init></script>';
+                '" defer></script>' . PHP_EOL .
+                '<script src="' .
+                htmlspecialchars($unlazyInitUrl, ENT_QUOTES, 'UTF-8') .
+                '" defer></script>';
 
             $html = str_replace(
                 '</body>',
