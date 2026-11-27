@@ -56,3 +56,56 @@
 .swiper-slide video {
     pointer-events: none;
 }
+
+
+/* Independent poster layer for managed video slides. */
+.pure-swiper-video-poster {
+    z-index: 1;
+    pointer-events: none;
+}
+
+.pure-swiper .pure-video__media-container > .pseudo-thumbhash {
+    z-index: 2;
+    pointer-events: none;
+}
+
+.pure-swiper-video-playing > .pure-swiper-video-poster,
+.pure-swiper-video-playing > .pseudo-thumbhash {
+    visibility: hidden;
+}
+
+/* All managed video layers share one frame, independent of source loading. */
+.pure-swiper .pure-video:has(> .pure-swiper-video-frame) {
+    width: 100%;
+    margin: 0;
+}
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) .pure-video:has(> .pure-swiper-video-frame) {
+    height: 100%;
+}
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) .pure-swiper-video-frame {
+    height: 100%;
+    aspect-ratio: auto !important;
+}
+.pure-swiper .pure-swiper-video-frame > video,
+.pure-swiper .pure-swiper-video-frame > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto !important;
+    display: block;
+}
+.pure-swiper .swiper[data-object-fit="contain"] .pure-swiper-video-frame > img,
+.pure-swiper .swiper[data-object-fit="contain"] .pure-swiper-video-frame > video {
+    object-fit: contain !important;
+}
+.pure-swiper .swiper[data-object-fit="cover"] .pure-swiper-video-frame > img,
+.pure-swiper .swiper[data-object-fit="cover"] .pure-swiper-video-frame > video {
+    object-fit: cover !important;
+}
+.pure-swiper .pure-swiper-video-frame:not(.pure-swiper-video-playing) > video {
+    visibility: hidden;
+}
+.pure-swiper .pure-swiper-video-frame:not(:has(> .pure-swiper-video-poster)) > video {
+    visibility: visible;
+}

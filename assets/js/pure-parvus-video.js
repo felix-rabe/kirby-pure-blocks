@@ -107,6 +107,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             video.autoplay = boolData(activeTrigger, 'parvusVideoAutoplay');
             video.controls = boolData(activeTrigger, 'parvusVideoControls');
+            if (boolData(activeTrigger, 'parvusVideoDisablePictureInPicture')) {
+                video.setAttribute('disablepictureinpicture', '');
+            }
             video.loop = boolData(activeTrigger, 'parvusVideoLoop');
             video.muted = boolData(activeTrigger, 'parvusVideoMuted');
             video.playsInline = boolData(activeTrigger, 'parvusVideoPlaysinline');

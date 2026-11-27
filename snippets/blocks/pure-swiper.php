@@ -162,6 +162,7 @@ $bool = static fn (bool $value): string => $value ? 'true' : 'false';
 
             snippet('render/pure-video', [
                 'url'                => $file->url(),
+                'videoFile'          => $file,
                 'posterUrl'          => $posterUrl,
                 'captionContent'     => $captionContent,
                 'captionClasses'     => 'video-caption',
@@ -170,7 +171,10 @@ $bool = static fn (bool $value): string => $value ? 'true' : 'false';
                 'linkTarget'         => '',
                 'width'              => $videoWidth,
                 'height'             => $videoHeight,
+                'objectFit'          => $objectFit,
                 'autoplay'           => true,
+                'managedLoading'     => true,
+                'disablePictureInPicture' => true,
                 'controls'           => false,
                 'loop'               => true,
                 'muted'              => true,

@@ -8,6 +8,7 @@ use Kirby\Toolkit\Str;
  * Expected variables:
  *
  * @var string|null $url
+ * @var \Kirby\Cms\File|null $videoFile
  * @var string|null $posterUrl
  * @var string|null $captionContent
  * @var string      $captionClasses
@@ -25,11 +26,16 @@ use Kirby\Toolkit\Str;
  * @var bool        $playsinline
  * @var string      $preload
  * @var string|null $thumbhashSvgUri
+ * @var bool        $disablePictureInPicture
+ * @var bool        $managedLoading
  * @var bool        $onScrollTransition
  */
 
+$disablePictureInPicture ??= false;
+$managedLoading     ??= false;
 $url                ??= null;
 $posterUrl          ??= null;
+$videoFile          ??= null;
 $captionContent     ??= null;
 $captionClasses     ??= '';
 $corners            ??= 'square';
@@ -50,6 +56,46 @@ $onScrollTransition ??= true;
 $activateLightbox    ??= false;
 $lightboxGroup       ??= 'gallery';
 
+
+// Optional automatic poster from yolu/video-thumbnail. Explicit posters win.
+if (!$posterUrl && $videoFile instanceof \Kirby\Cms\File &&
+    $videoFile->type() === 'video' && kirby()->plugin('yolu/video-thumbnail')) {
+    $automaticPoster = $videoFile->videoThumb();
+    if ($automaticPoster instanceof \Kirby\Cms\File && $automaticPoster->type() === 'image') {
+        try {
+            $posterUrl = $automaticPoster->thumb([
+                'width'   => 1280,
+                'sharpen' => 25,
+                'format'  => 'webp',
+                'quality' => 75,
+            ])->url();
+        } catch (\Throwable $e) {
+            $posterUrl = $automaticPoster->url();
+        }
+
+        // Thumbhash is optional; the poster itself remains usable without it.
+        try {
+            if (!$thumbhashSvgUri && $automaticPoster->thumbhash()) {
+                $thumbhashSvgUri = $automaticPoster->thumbhashUri(['blur' => 2]);
+            }
+        } catch (\Throwable $e) {
+            // No placeholder available.
+        }
+    }
+}
+
+// Managed slides need a stable intrinsic frame before video metadata arrives.
+if ($managedLoading && (!(is_numeric($width) && (float)$width > 0) || !(is_numeric($height) && (float)$height > 0))) {
+    $framePoster = $automaticPoster ?? ($videoFile ? $videoFile->poster()->toFile() : null);
+    if ($framePoster instanceof \Kirby\Cms\File) {
+        $width = $framePoster->width();
+        $height = $framePoster->height();
+    }
+    if (!(is_numeric($width) && (float)$width > 0 && is_numeric($height) && (float)$height > 0)) {
+        $width = 16;
+        $height = 9;
+    }
+}
 
 // Autoplay videos must be muted for reliable browser support.
 if ($autoplay) {
@@ -155,22 +201,23 @@ $lightboxPlaceholder = $posterUrl ?: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5
 
 $renderVideo = function (string $extraClass = '') use (
     $url, $posterUrl, $autoplay, $controls, $loop, $muted, $playsinline,
-    $preload, $aspectRatioStyle, $objectFit, $objectPosition, $cornerClass
+    $preload, $aspectRatioStyle, $objectFit, $objectPosition, $cornerClass, $managedLoading, $disablePictureInPicture
 ) {
 ?>
     <video
-      class="pure-video__media lazy <?= htmlspecialchars(trim($cornerClass . ' ' . $extraClass), ENT_QUOTES, 'UTF-8') ?>"
-      data-src="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>"
-      <?php if ($posterUrl): ?>data-poster="<?= htmlspecialchars($posterUrl, ENT_QUOTES, 'UTF-8') ?>"<?php endif ?>
-      <?= $autoplay ? 'autoplay' : '' ?>
+      class="pure-video__media <?= $managedLoading ? '' : 'lazy' ?> <?= htmlspecialchars(trim($cornerClass . ' ' . $extraClass), ENT_QUOTES, 'UTF-8') ?>"
+      <?= $managedLoading ? 'data-managed-src' : 'data-src' ?>="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>"
+      <?php if ($posterUrl && !$managedLoading): ?>data-poster="<?= htmlspecialchars($posterUrl, ENT_QUOTES, 'UTF-8') ?>"<?php endif ?>
+      <?= $autoplay && !$managedLoading ? 'autoplay' : '' ?>
       <?= $controls ? 'controls' : '' ?>
+      <?= $disablePictureInPicture ? 'disablepictureinpicture' : '' ?>
       <?= $loop ? 'loop' : '' ?>
       <?= $muted ? 'muted' : '' ?>
       <?= $playsinline ? 'playsinline' : '' ?>
       preload="<?= htmlspecialchars($preload, ENT_QUOTES, 'UTF-8') ?>"
       style="<?= htmlspecialchars($aspectRatioStyle . 'object-fit:' . $objectFit . ';object-position:' . $objectPosition . ';', ENT_QUOTES, 'UTF-8') ?>"
     >
-      <source data-src="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>" type="video/mp4">
+      <?php if (!$managedLoading): ?><source data-src="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>" type="video/mp4"><?php endif ?>
       Sorry, your browser doesn't support embedded videos.
     </video>
 <?php
@@ -200,6 +247,7 @@ $renderVideo = function (string $extraClass = '') use (
     data-parvus-video="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>"
     data-parvus-video-poster="<?= htmlspecialchars((string)$posterUrl, ENT_QUOTES, 'UTF-8') ?>"
     data-parvus-video-autoplay="<?= $autoplay ? '1' : '0' ?>"
+    data-parvus-video-disable-picture-in-picture="<?= $disablePictureInPicture ? '1' : '0' ?>"
     data-parvus-video-controls="<?= $controls ? '1' : '0' ?>"
     data-parvus-video-loop="<?= $loop ? '1' : '0' ?>"
     data-parvus-video-muted="<?= $muted ? '1' : '0' ?>"
@@ -233,8 +281,11 @@ $renderVideo = function (string $extraClass = '') use (
 <?php else: ?>
 <figure class="<?= htmlspecialchars($figureClasses, ENT_QUOTES, 'UTF-8') ?>" <?= pureOnScrollAttribute($onScrollTransition) ?>>
   <?= $linkOpen ?>
-  <div class="pure-video__media-container" style="position:relative;width:100%;overflow:hidden;">
+  <div class="pure-video__media-container<?= $managedLoading ? ' pure-swiper-video-frame' : '' ?>" style="position:relative;width:100%;overflow:hidden;<?= $managedLoading ? htmlspecialchars($aspectRatioStyle, ENT_QUOTES, 'UTF-8') : '' ?>">
     <?php $renderVideo(); ?>
+    <?php if ($managedLoading && $posterUrl): ?>
+      <img class="pure-swiper-video-poster" data-swiper-poster-src="<?= htmlspecialchars($posterUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:<?= htmlspecialchars($objectFit, ENT_QUOTES, 'UTF-8') ?>;object-position:<?= htmlspecialchars($objectPosition, ENT_QUOTES, 'UTF-8') ?>;">
+    <?php endif ?>
     <?php if ($thumbhashSvgUri): ?><img src="<?= htmlspecialchars($thumbhashSvgUri, ENT_QUOTES, 'UTF-8') ?>" class="pseudo-thumbhash <?= htmlspecialchars($cornerClass, ENT_QUOTES, 'UTF-8') ?>" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:<?= htmlspecialchars($objectPosition, ENT_QUOTES, 'UTF-8') ?>;" alt=""><?php endif ?>
   </div>
   <?= $linkClose ?>

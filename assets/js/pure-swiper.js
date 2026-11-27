@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const mediaInSwiper = container.querySelectorAll('.swiper-slide img, .swiper-slide video');
         mediaInSwiper.forEach(el => {
+            if (el.closest('.pure-swiper-video-frame')) return;
             el.style.objectFit = imageObjectFit;
             el.style.width = '100%';
             el.style.height = '100%';
@@ -55,13 +56,71 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const figuresInSwiper = container.querySelectorAll('.swiper-slide figure');
         figuresInSwiper.forEach(figure => {
+            if (figure.querySelector('.pure-swiper-video-frame')) return;
             figure.style.width = '100%';
             figure.style.height = '100%';
             figure.style.display = 'block';
         });
 
+        // Swiper owns these sources; Pure Video's observer never sees them.
+        const videos = Array.from(container.querySelectorAll('video[data-managed-src]'));
+        videos.forEach(video => {
+            const wrapper = video.parentElement;
+            const poster = wrapper.querySelector('.pure-swiper-video-poster');
+            const placeholder = wrapper.querySelector('.pseudo-thumbhash');
+            const posterReady = () => {
+                if (placeholder && poster.naturalWidth > 0) placeholder.remove();
+            };
+            if (poster) {
+                poster.addEventListener('load', posterReady);
+                if (poster.complete && poster.naturalWidth > 0) posterReady();
+            }
+            video.addEventListener('playing', () => {
+                if (video.hasAttribute('src') && !video.paused) {
+                    wrapper.classList.add('pure-swiper-video-playing');
+                }
+            });
+        });
+
+        const stopVideo = video => {
+            video.parentElement.classList.remove('pure-swiper-video-playing');
+            video.pause();
+            if (video.hasAttribute('src')) {
+                video.removeAttribute('src');
+                video.preload = 'none';
+                video.load();
+            }
+        };
+        const syncVideos = swiper => {
+            const active = swiper.slides[swiper.activeIndex];
+            const current = Array.from(container.querySelectorAll('video[data-managed-src]'));
+            current.forEach(video => {
+                if (!active || !active.contains(video)) stopVideo(video);
+            });
+            if (!active) return;
+            current.filter(video => active.contains(video)).forEach(video => {
+                const poster = video.parentElement.querySelector('.pure-swiper-video-poster');
+                if (poster && !poster.hasAttribute('src') && poster.dataset.swiperPosterSrc) {
+                    poster.src = poster.dataset.swiperPosterSrc;
+                }
+                if (!video.hasAttribute('src')) {
+                    video.preload = 'auto';
+                    video.src = video.dataset.managedSrc;
+                }
+                if (video.paused) video.play().catch(() => {});
+            });
+        };
+
         // Configure Swiper options
         const swiperOptions = {
+            on: {
+                init: syncVideos,
+                slideChange: syncVideos,
+                loopFix: syncVideos,
+                beforeDestroy() {
+                    container.querySelectorAll('video[data-managed-src]').forEach(stopVideo);
+                },
+            },
             lazy: true,
             effect: effect,
             fadeEffect: { crossFade: true },

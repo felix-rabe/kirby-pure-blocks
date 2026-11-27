@@ -130,6 +130,14 @@ fields:
     when:
       location: kirby
 
+  pictureInPicture:
+    label: Picture in Picture
+    type: toggle
+    width: 1/3
+    default: false
+    when:
+      location: kirby
+
   activateLightbox:
     label: Activate Desktop Lightbox
     type: toggle

@@ -11,6 +11,7 @@ $objectPosition = $block->objectPosition()->or('center center')->value();
 
 // Defaults passed to the renderer
 $url             = null;
+$video           = null;
 $posterUrl       = null;
 $thumbhashSvgUri = null;
 
@@ -82,6 +83,7 @@ $videoHeight = $height->isNotEmpty() ? (float)$height->value() : null;
 
 snippet('render/pure-video', [
     'url'                => $url,
+    'videoFile'          => $video ?: null,
     'posterUrl'          => $posterUrl,
     'captionContent'     => $caption->isNotEmpty() ? $caption->toHtml() : null,
     'captionClasses'     => $captionClasses,
@@ -94,6 +96,7 @@ snippet('render/pure-video', [
     'objectPosition'     => $objectPosition,
     'autoplay'           => $autoplay,
     'controls'           => $controls,
+    'disablePictureInPicture' => !$block->pictureInPicture()->toBool(),
     'loop'               => $loop,
     'muted'              => $muted,
     'playsinline'        => $playsinline,
