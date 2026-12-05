@@ -5,6 +5,7 @@ $focus ??= $imageFile?->focus()?->isNotEmpty() ? $imageFile->focus()->value() : 
 $linkUrl ??= null;
 $linkTarget ??= '';
 $size ??= 2400;
+$priority ??= false;
 $quality ??= null; // Optional per-render override for generated raster quality
 
 $captionContent ??= null;
@@ -274,18 +275,18 @@ if ($imageFile):
         <?php if ($canGenerateThumbs) : ?>
             <picture>
                 <?php if ($webpSrc) : ?>
-                    <source type="image/webp" data-srcset="<?= $webpSrc ?>" sizes="(min-width: 1200px) 1200px, (min-width: 800px) 800px, 100vw" />
+                    <source type="image/webp" <?= $priority ? 'srcset' : 'data-srcset' ?>="<?= htmlspecialchars($webpSrc) ?>" sizes="<?= $priority ? '100vw' : '(min-width: 1200px) 1200px, (min-width: 800px) 800px, 100vw' ?>" />
                 <?php endif; ?>
-                <img class="<?= $imgClass ?>" src="<?= htmlspecialchars($initialSrc) ?>"
-                     data-src="<?= htmlspecialchars($dataSrc) ?>"
-                     <?php if ($jpegSrcset): ?>data-srcset="<?= htmlspecialchars($jpegSrcset) ?>" sizes="100vw"<?php endif; ?> alt="<?= htmlspecialchars($alt) ?>"
-                     width="<?= $width ?>" height="<?= $height ?>" style="object-position: <?= $focus ?>;" loading="lazy" />
+                <img class="<?= $imgClass ?>" src="<?= htmlspecialchars($priority ? $dataSrc : $initialSrc) ?>"
+                     <?php if (!$priority): ?>data-src="<?= htmlspecialchars($dataSrc) ?>"<?php endif; ?>
+                     <?php if ($jpegSrcset): ?><?= $priority ? 'srcset' : 'data-srcset' ?>="<?= htmlspecialchars($jpegSrcset) ?>" sizes="100vw"<?php endif; ?> alt="<?= htmlspecialchars($alt) ?>"
+                     width="<?= $width ?>" height="<?= $height ?>" style="object-position: <?= $focus ?>;<?php if ($priority && $thumbhashSvgUri && in_array(strtolower($extension), ['jpg', 'jpeg'], true)): ?> background-image: url(&quot;<?= htmlspecialchars($thumbhashSvgUri, ENT_QUOTES) ?>&quot;); background-size: cover; background-position: <?= $focus ?>;<?php endif; ?>" loading="<?= $priority ? 'eager' : 'lazy' ?>"<?= $priority ? ' fetchpriority="high"' : '' ?> />
             </picture>
         <?php elseif ($isGif || $isSvg) : ?>
-            <img class="<?= $imgClass ?>" src="<?= htmlspecialchars($initialSrc) ?>"
-                 data-src="<?= htmlspecialchars($dataSrc) ?>"
-                     <?php if ($jpegSrcset): ?>data-srcset="<?= htmlspecialchars($jpegSrcset) ?>" sizes="100vw"<?php endif; ?> alt="<?= htmlspecialchars($alt) ?>"
-                 width="<?= $width ?>" height="<?= $height ?>" style="object-position: <?= $focus ?>;" loading="lazy" />
+            <img class="<?= $imgClass ?>" src="<?= htmlspecialchars($priority ? $dataSrc : $initialSrc) ?>"
+                 <?php if (!$priority): ?>data-src="<?= htmlspecialchars($dataSrc) ?>"<?php endif; ?>
+                     <?php if ($jpegSrcset): ?><?= $priority ? 'srcset' : 'data-srcset' ?>="<?= htmlspecialchars($jpegSrcset) ?>" sizes="100vw"<?php endif; ?> alt="<?= htmlspecialchars($alt) ?>"
+                 width="<?= $width ?>" height="<?= $height ?>" style="object-position: <?= $focus ?>;<?php if ($priority && $thumbhashSvgUri && in_array(strtolower($extension), ['jpg', 'jpeg'], true)): ?> background-image: url(&quot;<?= htmlspecialchars($thumbhashSvgUri, ENT_QUOTES) ?>&quot;); background-size: cover; background-position: <?= $focus ?>;<?php endif; ?>" loading="<?= $priority ? 'eager' : 'lazy' ?>"<?= $priority ? ' fetchpriority="high"' : '' ?> />
         <?php endif; ?>
     <?= $linkClose ?>
 
