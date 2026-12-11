@@ -18,7 +18,9 @@
   ],
   "require": {
     "getkirby/cms": "^6.0",
-    "getkirby/composer-installer": "^1.2"
+    "getkirby/composer-installer": "^1.2",
+    "felix-rabe/kirby-pure": "^0.2.0",
+    "tobimori/kirby-thumbhash": "^3.1"
   },
   "extra": {
     "installer-name": "kirby-pure-blocks"
