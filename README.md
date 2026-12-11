@@ -10,7 +10,7 @@ It includes image, video, swiper, text, organizer and spacer blocks as well as b
 
 ## Requirements
 
-- Kirby 5
+- Kirby 6
 - [Kirby Pure](https://github.com/felix-rabe/kirby-pure)
 - [Tobimori ThumbHash](https://github.com/tobimori/kirby-thumbhash)
 
