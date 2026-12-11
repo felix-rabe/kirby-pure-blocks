@@ -21,12 +21,14 @@
 <script>
 export default {
   props: {
-    content: Object,
+    content: { type: Object, default: () => ({}) },
   },
 
   data() {
     return {
       siteSizes: { mobile: 16, tablet: 16, desktop: 16 },
+      colorTertiary: '#0000FF',
+      underlineThickness: 'auto',
       editorWidth: 0,
     };
   },
@@ -44,7 +46,7 @@ export default {
     });
   },
 
-  beforeDestroy() {
+  beforeUnmount() {
     this.widthObserver?.disconnect();
   },
 
@@ -57,6 +59,8 @@ export default {
     textStyle() {
       const style = {
         fontSize: this.previewFontSize,
+        '--color-tertiary': this.colorTertiary,
+        '--text-underline-thickness': this.underlineThickness,
       };
 
       const fontFamily = this.cleanFontFamily(this.content?.fontfamily);
@@ -104,6 +108,8 @@ export default {
         const mobile = Number(data.mobile) || 16;
         const tablet = Number(data.tablet) || mobile;
         this.siteSizes = { mobile, tablet, desktop: Number(data.desktop) || tablet };
+        this.colorTertiary = data.colorTertiary || '#0000FF';
+        this.underlineThickness = data.underlineThickness || 'auto';
       } catch (error) {
         console.warn('Pure Text: Could not load site typography settings.', error);
       }

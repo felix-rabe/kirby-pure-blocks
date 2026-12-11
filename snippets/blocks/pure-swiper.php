@@ -75,6 +75,9 @@ $bool = static fn (bool $value): string => $value ? 'true' : 'false';
     data-autoplay-disable-on-interaction="<?= $bool($autoplayDisableOnInteraction) ?>"
     data-autoplay-pause-on-mouse-enter="<?= $bool($autoplayPauseOnMouseEnter) ?>"
     data-aspect-ratio="<?= esc($aspectRatio, 'attr') ?>"
+    <?php if (preg_match('~^\d+(?:\.\d+)?/\d+(?:\.\d+)?$~', $aspectRatio)): ?>
+        style="aspect-ratio: <?= esc($aspectRatio, 'attr') ?>;"
+    <?php endif; ?>
     data-object-fit="<?= esc($objectFit, 'attr') ?>"
     data-auto-height="<?= $bool($autoHeight) ?>"
     data-speed="<?= $speed ?>"
@@ -100,6 +103,7 @@ $bool = static fn (bool $value): string => $value ? 'true' : 'false';
 
             snippet('render/pure-image', [
                 'imageFile'          => $file,
+                'swiperManaged'      => true,
                 'alt'                => $file->alt()->esc(),
                 'focus'              => $focus,
                 'linkUrl'            => $file->link()->isNotEmpty()
@@ -134,7 +138,7 @@ $bool = static fn (bool $value): string => $value ? 'true' : 'false';
                     $posterUrl = $posterFile->thumb([
                         'width'   => 1280,
                         'sharpen' => 25,
-                        'format'  => 'webp',
+                        'format'  => site()->webpEnabled()->toBool() ? 'webp' : (strtolower($posterFile->extension()) === 'png' ? 'png' : 'jpeg'),
                         'quality' => 75,
                     ])->url();
                 } catch (Throwable $e) {
@@ -142,14 +146,12 @@ $bool = static fn (bool $value): string => $value ? 'true' : 'false';
                 }
 
                 if ($posterFile->thumbhash()) {
-                    $thumbhashSvgUri = $posterFile->thumbhashUri([
-                        'blur' => 2,
-                    ]);
+                    $thumbhashSvgUri = $posterFile->thumbhashUri();
                 }
             }
 
             $captionContent = $file->caption()->isNotEmpty()
-                ? $file->caption()->toHtml()
+                ? $file->caption()->value()
                 : null;
 
             $videoWidth = $file->width()->isNotEmpty()
@@ -213,7 +215,7 @@ $bool = static fn (bool $value): string => $value ? 'true' : 'false';
 
   <?php if ($caption->isNotEmpty()): ?>
     <div class="<?= esc($captionClasses, 'attr') ?>">
-      <?= $caption->toHtml() ?>
+      <?= $caption->value() ?>
     </div>
   <?php endif ?>
 

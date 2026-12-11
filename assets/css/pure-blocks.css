@@ -121,3 +121,19 @@ figure.pure-image.has-border {
 .pure-button-reveal.pure-button-align-left { text-align: left; }
 .pure-button-reveal.pure-button-align-center { text-align: center; }
 .pure-button-reveal.pure-button-align-right { text-align: right; }
+
+/* Pure Text lists and marks */
+.pure-text ul,
+.pure-text ol {
+    padding-inline-start: 1.5em;
+    list-style-position: outside;
+}
+.pure-text ul { list-style-type: disc; }
+.pure-text ol { list-style-type: decimal; }
+.pure-text li {
+    display: list-item;
+    list-style-type: inherit;
+}.pure-text strong, .pure-text b { font-weight: bold; }
+.pure-text em, .pure-text i { font-style: italic; }
+.pure-text s, .pure-text del { text-decoration: line-through; }
+.pure-text u { text-decoration: underline; }

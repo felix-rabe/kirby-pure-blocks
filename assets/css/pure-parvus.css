@@ -44,6 +44,10 @@ body .parvus__slide {
     display: none !important;
 }
 
+.parvus__caption {
+    padding-block-start: var(--size-xs);
+}
+
 
 /* Remove focus styles from Parvus buttons */
 

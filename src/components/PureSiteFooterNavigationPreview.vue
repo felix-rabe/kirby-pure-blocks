@@ -39,6 +39,7 @@
 
 <script>
 export default {
+  props: { content: { type: Object, default: () => ({}) } },
   computed: {
     direction() {
       const value = this.content.direction;

@@ -71,6 +71,7 @@
 
 <script>
 export default {
+  props: { content: { type: Object, default: () => ({}) } },
   data() {
     return {
       title: "Site title",

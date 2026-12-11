@@ -27,6 +27,17 @@ fields:
     default: 6
     help: 12 is Full Width, 6 is Half, 4 is One Third, etc.
 
+  thumbnailWidthMode:
+    label: Width Mode
+    type: select
+    default: inherit
+    required: true
+    empty: false
+    options:
+      inherit: Inherit
+      minmax: Force Min-Max
+      span: Force Span-Width
+
   tags:
     width: 1/2
     label: Tags

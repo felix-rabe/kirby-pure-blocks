@@ -109,25 +109,10 @@
 .pure-organizer-filter-empty {
     width: 100%;
     padding: var(--size-m) 0;
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.6s ease, transform 0.6s ease;
-}
-
-.pure-organizer-filter-empty.is-visible {
-    opacity: 1;
-    transform: translateY(0);
 }
 
 .pure-organizer-filter-empty[hidden] {
     display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pure-organizer-filter-empty {
-        transform: none;
-        transition: none;
-    }
 }
 
 

@@ -57,5 +57,5 @@ $styleAttribute = $styles !== []
     class="pure-text font-size-<?= esc($fontSize, 'attr') ?> text-align-<?= esc($textAlign, 'attr') ?>"
     <?= pureOnScrollAttribute() ?><?= $styleAttribute ?>
 >
-    <?= $text->toHtml() ?>
+    <?= $text->value() ?>
 </div>

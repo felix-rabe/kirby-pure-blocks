@@ -68,14 +68,17 @@
 </template>
 
 <script>
+import { mediaReferences } from "../mediaReferences.js";
 export default {
+  mixins: [mediaReferences(["video", "poster"])],
+  props: { content: { type: Object, default: () => ({}) } },
   computed: {
     video() {
-      return this.content.video?.[0] || {};
+      return this.pureMedia.video?.[0] || {};
     },
 
     poster() {
-      return this.content.poster?.[0] || {};
+      return this.pureMedia.poster?.[0] || {};
     },
 
     isExternal() {

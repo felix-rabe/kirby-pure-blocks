@@ -1,3 +1,4 @@
+import "./panelPreview.css";
 import "./layoutPreview.css";
 import PureLayoutFieldPreview from "./layoutPreview.js";
 import PureSiteHeaderNavigationPreview from "./components/PureSiteHeaderNavigationPreview.vue";

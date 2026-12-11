@@ -83,7 +83,10 @@
 </template>
 
 <script>
+import { mediaReferences } from "../mediaReferences.js";
 export default {
+  mixins: [mediaReferences(["images"])],
+  props: { content: { type: Object, default: () => ({}) } },
   data() {
     return {
       activeIndex: 0,
@@ -92,9 +95,7 @@ export default {
 
   computed: {
     slides() {
-      return Array.isArray(this.content.images)
-        ? this.content.images.filter((file) => file?.url)
-        : [];
+      return this.pureMedia.images || [];
     },
 
     currentSlide() {
@@ -152,7 +153,7 @@ export default {
     const slidesPerView = Number(this.content.slidesperview || 1);
 
     if (slidesPerView > 1) {
-        indicators.push(`${slidesPerView} slides`);
+        indicators.push(`${slidesPerView} slides per view`);
     }
 
     return indicators;

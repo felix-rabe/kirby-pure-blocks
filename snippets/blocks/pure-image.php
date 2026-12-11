@@ -51,7 +51,7 @@ snippet('render/pure-image', [
     'focus'            => $focus,
     'linkUrl'          => $linkUrl,
     'linkTarget'       => $linkTarget,
-    'captionContent'   => $caption->isNotEmpty() ? $caption->toHtml() : null,
+    'captionContent'   => $caption->isNotEmpty() ? $caption->value() : null,
     'captionClasses'   => $captionClasses,
     'ratio'            => $ratio,
     'crop'             => $crop,

@@ -66,7 +66,7 @@ if (!$posterUrl && $videoFile instanceof \Kirby\Cms\File &&
             $posterUrl = $automaticPoster->thumb([
                 'width'   => 1280,
                 'sharpen' => 25,
-                'format'  => 'webp',
+                'format'  => site()->webpEnabled()->toBool() ? 'webp' : (strtolower($automaticPoster->extension()) === 'png' ? 'png' : 'jpeg'),
                 'quality' => 75,
             ])->url();
         } catch (\Throwable $e) {
@@ -76,7 +76,7 @@ if (!$posterUrl && $videoFile instanceof \Kirby\Cms\File &&
         // Thumbhash is optional; the poster itself remains usable without it.
         try {
             if (!$thumbhashSvgUri && $automaticPoster->thumbhash()) {
-                $thumbhashSvgUri = $automaticPoster->thumbhashUri(['blur' => 2]);
+                $thumbhashSvgUri = $automaticPoster->thumbhashUri();
             }
         } catch (\Throwable $e) {
             // No placeholder available.

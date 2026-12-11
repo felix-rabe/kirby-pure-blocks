@@ -287,6 +287,22 @@ Kirby::plugin('kirbypure/blocks', [
     'api' => [
         'routes' => [
             [
+                'pattern' => 'pure-media-reference',
+                'method' => 'GET',
+                'action' => function () {
+                    $id = (string)$this->requestQuery('id', '');
+                    $file = $id !== '' ? $this->kirby()->file($id) : null;
+                    if (!$file) return ['url' => null];
+                    return [
+                        'id' => $file->id(),
+                        'url' => $file->url(),
+                        'type' => $file->type(),
+                        'mime' => $file->mime(),
+                        'extension' => $file->extension(),
+                    ];
+                },
+            ],
+            [
                 'pattern' => 'pure-text-preview-settings',
                 'method' => 'GET',
                 'action' => function () {
@@ -297,7 +313,14 @@ Kirby::plugin('kirbypure/blocks', [
                     $tablet = $tablet > 0 ? $tablet : $mobile;
                     $desktop = (float)$site->fontSizeDesktop()->value();
                     $desktop = $desktop > 0 ? $desktop : $tablet;
-                    return ['mobile' => $mobile, 'tablet' => $tablet, 'desktop' => $desktop];
+                    $underlineThickness = trim($site->underlineThickness()->or('auto')->value());
+                    return [
+                        'mobile' => $mobile,
+                        'tablet' => $tablet,
+                        'desktop' => $desktop,
+                        'colorTertiary' => $site->colorTertiary()->or('#0000FF')->value(),
+                        'underlineThickness' => preg_match('/^(?:auto|from-font|(?:\d*\.)?\d+(?:px|em|rem))$/', $underlineThickness) ? $underlineThickness : 'auto',
+                    ];
                 },
             ],
 
@@ -359,7 +382,7 @@ Kirby::plugin('kirbypure/blocks', [
                     if ($source === 'site') {
                         $pages = site()->index();
                     } else {
-                        $sourceId = str_replace('+', '/', $source);
+                        $sourceId = str_starts_with($source, 'page://') ? $source : str_replace('+', '/', $source);
                         $sourcePage = page($sourceId);
 
                         if (!$sourcePage) {
@@ -507,7 +530,8 @@ Kirby::plugin('kirbypure/blocks', [
                                 'id'             => $page->id(),
                                 'title'          => $page->title()->value(),
                                 'thumbnail'      => $thumbnail,
-                                'thumbnailWidth' => max(1, min(12, $page->thumbnailWidth()->or(6)->toInt())),
+                                'thumbnailWidth' => max(1, min(12, $page->thumbnailWidth()->or(3)->toInt())),
+                                'thumbnailWidthMode' => $page->thumbnailWidthMode()->or('inherit')->value(),
                                 'date'           => $page->date()->value(),
                                 'year'           => $year,
                                 'tags'           => $tags,

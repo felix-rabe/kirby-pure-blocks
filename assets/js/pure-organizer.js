@@ -79,7 +79,7 @@
         let rowHeight = 0;
 
         items.forEach(item => {
-            const width = itemWidth(itemSpan(item), scale, columnWidth, gutterX, containerWidth, widthMode);
+            const width = itemWidth(itemSpan(item), scale, columnWidth, gutterX, containerWidth, item.dataset.widthMode || widthMode);
             const height = measureHeight(item, width);
 
             if (x > 0 && x + width > containerWidth + 0.5) {
@@ -129,7 +129,7 @@
         };
 
         items.forEach(item => {
-            const width = itemWidth(itemSpan(item), scale, columnWidth, gutterX, containerWidth, widthMode);
+            const width = itemWidth(itemSpan(item), scale, columnWidth, gutterX, containerWidth, item.dataset.widthMode || widthMode);
             const height = measureHeight(item, width);
             const candidates = candidatePositions(width);
 

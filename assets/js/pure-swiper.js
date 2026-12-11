@@ -26,41 +26,65 @@ document.addEventListener('DOMContentLoaded', () => {
         const speed = Number.isFinite(parsedSpeed) && parsedSpeed >= 0
             ? Math.max(1, parsedSpeed)
             : 1000;
-        const selectedAspectRatio = container.dataset.aspectRatio || 'auto';
-        const imageObjectFit = container.dataset.objectFit || 'contain';
         const enableAutoHeight = container.dataset.autoHeight === 'true';
         const swiperId = `#${container.id}`;
         const enableMousewheel = container.dataset.enableMousewheel === 'true';
 
-        // Apply aspect-ratio and object-fit styles
-        if (selectedAspectRatio !== 'auto' && selectedAspectRatio !== 'fullscreen') {
-            container.style.aspectRatio = selectedAspectRatio;
-            container.style.height = 'auto';
-            container.style.minHeight = '0';
-        } else if (selectedAspectRatio === 'fullscreen') {
-            container.classList.add('fill-window');
-        } else {
-            container.style.aspectRatio = '';
-            container.style.height = 'auto';
-            container.style.minHeight = '0';
-        }
-
-        const mediaInSwiper = container.querySelectorAll('.swiper-slide img, .swiper-slide video');
-        mediaInSwiper.forEach(el => {
-            if (el.closest('.pure-swiper-video-frame')) return;
-            el.style.objectFit = imageObjectFit;
-            el.style.width = '100%';
-            el.style.height = '100%';
-            el.style.display = 'block';
-        });
-
-        const figuresInSwiper = container.querySelectorAll('.swiper-slide figure');
-        figuresInSwiper.forEach(figure => {
-            if (figure.querySelector('.pure-swiper-video-frame')) return;
-            figure.style.width = '100%';
-            figure.style.height = '100%';
-            figure.style.display = 'block';
-        });
+        // Managed images are invisible to Unlazy. Activate real sources
+        // in place, keeping a separate placeholder until load.
+        const loadImage = img => {
+            if (!img.dataset.swiperSrc || img.dataset.swiperRequested) return;
+            img.dataset.swiperRequested = 'true';
+            const frame = img.closest('figure');
+            const placeholder = img.cloneNode(false);
+            for (const attr of Array.from(placeholder.attributes)) {
+                if (attr.name.startsWith('data-') || ['id', 'srcset', 'sizes'].includes(attr.name)) {
+                    placeholder.removeAttribute(attr.name);
+                }
+            }
+            placeholder.classList.add('pure-swiper-image-placeholder');
+            placeholder.alt = '';
+            placeholder.setAttribute('aria-hidden', 'true');
+            frame.appendChild(placeholder);
+            img.style.visibility = 'hidden';
+            const ready = () => {
+                img.style.visibility = '';
+                placeholder.remove();
+            };
+            img.addEventListener('load', ready, { once: true });
+            img.addEventListener('error', () => {
+                img.removeEventListener('load', ready);
+                // Keep the placeholder if the real image fails.
+            }, { once: true });
+            img.loading = 'eager';
+            img.closest('picture')?.querySelectorAll('source[data-swiper-srcset]').forEach(source => {
+                source.srcset = source.dataset.swiperSrcset;
+            });
+            if (img.dataset.swiperSrcset) img.srcset = img.dataset.swiperSrcset;
+            img.src = img.dataset.swiperSrc;
+        };
+        const syncImages = swiper => {
+            const slides = Array.from(swiper.slides || []);
+            if (!slides.length) return;
+            const count = Math.max(1, Math.ceil(Number(swiper.params.slidesPerView) || 1));
+            const active = swiper.activeIndex || 0;
+            const visible = new Set([active]);
+            if (swiper.params.effect === 'slide' || swiper.params.effect === 'coverflow') {
+                for (let i = 1; i < count; i++) visible.add(active + i);
+                for (const index of swiper.visibleSlidesIndexes || []) visible.add(index);
+            }
+            const wanted = new Set(visible);
+            visible.forEach(index => { wanted.add(index - 1); wanted.add(index + 1); });
+            const wrap = swiper.params.loop || swiper.params.rewind;
+            wanted.forEach(index => {
+                const slide = slides[wrap ? (index % slides.length + slides.length) % slides.length : index];
+                if (!slide) return;
+                slide.querySelectorAll('img[data-swiper-src]').forEach(loadImage);
+                slide.querySelectorAll('img[data-swiper-poster-src]').forEach(poster => {
+                    if (!poster.hasAttribute('src')) poster.src = poster.dataset.swiperPosterSrc;
+                });
+            });
+        };
 
         // Swiper owns these sources; Pure Video's observer never sees them.
         const videos = Array.from(container.querySelectorAll('video[data-managed-src]'));
@@ -92,13 +116,21 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
         const syncVideos = swiper => {
-            const active = swiper.slides[swiper.activeIndex];
+            const slides = Array.from(swiper.slides || []);
+            const activeIndex = swiper.activeIndex || 0;
+            const visible = new Set([slides[activeIndex]]);
+            if (['slide', 'coverflow'].includes(swiper.params.effect)) {
+                const count = Math.max(1, Math.ceil(Number(swiper.params.slidesPerView) || 1));
+                for (let i = 1; i < count; i++) visible.add(slides[activeIndex + i]);
+                for (const index of swiper.visibleSlidesIndexes || []) visible.add(slides[index]);
+            }
+            visible.delete(undefined);
+            const isVisible = video => visible.has(video.closest('.swiper-slide'));
             const current = Array.from(container.querySelectorAll('video[data-managed-src]'));
             current.forEach(video => {
-                if (!active || !active.contains(video)) stopVideo(video);
+                if (!isVisible(video) && video.hasAttribute('src')) stopVideo(video);
             });
-            if (!active) return;
-            current.filter(video => active.contains(video)).forEach(video => {
+            current.filter(isVisible).forEach(video => {
                 const poster = video.parentElement.querySelector('.pure-swiper-video-poster');
                 if (poster && !poster.hasAttribute('src') && poster.dataset.swiperPosterSrc) {
                     poster.src = poster.dataset.swiperPosterSrc;
@@ -114,14 +146,18 @@ document.addEventListener('DOMContentLoaded', () => {
         // Configure Swiper options
         const swiperOptions = {
             on: {
-                init: syncVideos,
-                slideChange: syncVideos,
-                loopFix: syncVideos,
+                init(swiper) { syncImages(swiper); syncVideos(swiper); },
+                slideChange(swiper) { syncImages(swiper); syncVideos(swiper); },
+                loopFix(swiper) { syncImages(swiper); syncVideos(swiper); },
+                resize(swiper) { syncImages(swiper); syncVideos(swiper); },
+                transitionEnd(swiper) { syncImages(swiper); syncVideos(swiper); },
+                breakpoint(swiper) { if (swiper.initialized) { syncImages(swiper); syncVideos(swiper); } },
+                setTranslate: syncImages,
                 beforeDestroy() {
                     container.querySelectorAll('video[data-managed-src]').forEach(stopVideo);
                 },
             },
-            lazy: true,
+            watchSlidesProgress: true,
             effect: effect,
             fadeEffect: { crossFade: true },
             coverflowEffect: { slideShadows: false },

@@ -34,7 +34,7 @@ if ($block->location()->value() === 'kirby' && $video = $block->video()->toFile(
             $posterUrl = $posterImage->thumb([
                 'width'   => 1280,
                 'sharpen' => 25,
-                'format'  => 'webp',
+                'format'  => site()->webpEnabled()->toBool() ? 'webp' : (strtolower($posterImage->extension()) === 'png' ? 'png' : 'jpeg'),
                 'quality' => 75,
             ])->url();
         } catch (Throwable $e) {
@@ -42,9 +42,7 @@ if ($block->location()->value() === 'kirby' && $video = $block->video()->toFile(
         }
 
         if ($posterImage->thumbhash()) {
-            $thumbhashSvgUri = $posterImage->thumbhashUri([
-                'blur' => 2,
-            ]);
+            $thumbhashSvgUri = $posterImage->thumbhashUri();
         }
     }
 } else {
@@ -52,12 +50,19 @@ if ($block->location()->value() === 'kirby' && $video = $block->video()->toFile(
     $url = $block->url()->value();
 
     if ($posterImage = $block->poster()->toFile()) {
-        $posterUrl = $posterImage->url();
+        try {
+            $posterUrl = $posterImage->thumb([
+                'width'   => 1280,
+                'sharpen' => 25,
+                'format'  => site()->webpEnabled()->toBool() ? 'webp' : (strtolower($posterImage->extension()) === 'png' ? 'png' : 'jpeg'),
+                'quality' => 75,
+            ])->url();
+        } catch (Throwable $e) {
+            $posterUrl = $posterImage->url();
+        }
 
         if ($posterImage->thumbhash()) {
-            $thumbhashSvgUri = $posterImage->thumbhashUri([
-                'blur' => 2,
-            ]);
+            $thumbhashSvgUri = $posterImage->thumbhashUri();
         }
     }
 }
@@ -85,7 +90,7 @@ snippet('render/pure-video', [
     'url'                => $url,
     'videoFile'          => $video ?: null,
     'posterUrl'          => $posterUrl,
-    'captionContent'     => $caption->isNotEmpty() ? $caption->toHtml() : null,
+    'captionContent'     => $caption->isNotEmpty() ? $caption->value() : null,
     'captionClasses'     => $captionClasses,
     'corners'            => $corners,
     'linkUrl'            => $linkUrl,

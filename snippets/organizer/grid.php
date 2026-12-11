@@ -24,6 +24,8 @@ $groupKey          = (string)($groupKey ?? 'all');
 
   <?php foreach ($items as $subpage):
       $thumbnailWidth = $subpage->thumbnailWidth()->or(3)->toInt();
+      $itemWidthMode = $subpage->thumbnailWidthMode()->value();
+      $itemWidthMode = in_array($itemWidthMode, ['span', 'minmax'], true) ? $itemWidthMode : $widthMode;
       $widthClass = 'has-' . $thumbnailWidth . '-spans';
 
       $tags = fieldTags($subpage, 'tags');
@@ -65,6 +67,7 @@ $groupKey          = (string)($groupKey ?? 'all');
          data-tags="<?= htmlspecialchars(implode(',', $tags), ENT_QUOTES, 'UTF-8') ?>"
          data-groups="<?= htmlspecialchars(implode(',', $groups), ENT_QUOTES, 'UTF-8') ?>"
          data-year="<?= htmlspecialchars((string)$year, ENT_QUOTES, 'UTF-8') ?>"
+         data-width-mode="<?= htmlspecialchars($itemWidthMode, ENT_QUOTES, 'UTF-8') ?>"
          data-span="<?= $thumbnailWidth ?>">
 
       <div class="<?= $innerWrapperClasses ?>">

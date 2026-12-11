@@ -2,8 +2,13 @@
   "name": "kirbypure/kirby-pure-blocks",
   "private": true,
   "scripts": {
-    "dev": "npx kirbyup src/index.js --watch",
-    "serve": "npx kirbyup src/index.js --watch --serve",
-    "build": "npx kirbyup src/index.js"
+    "dev": "kirbyup dev src/index.js",
+    "build": "kirbyup src/index.js"
+  },
+  "devDependencies": {
+    "kirbyup": "4.0.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -41,7 +41,7 @@
           :key="item.id"
           ref="item"
           class="pure-organizer-preview__item"
-          :style="itemStyle(item)"
+          :data-width-mode="itemWidthMode(item)"
         >
           <div
             v-if="hasThumbnail(item.thumbnail)"
@@ -123,6 +123,7 @@
 import { previewSpace } from "../previewTokens.js";
 
 export default {
+  props: { content: { type: Object, default: () => ({}) } },
   data() {
     return {
       items: [],
@@ -144,7 +145,7 @@ export default {
     },
 
     sourceKey() {
-      return this.sourcePage?.id || "site";
+      return (typeof this.sourcePage === "string" ? this.sourcePage : this.sourcePage?.id) || "site";
     },
 
     displayMode() {
@@ -193,22 +194,7 @@ export default {
     },
 
     gridStyle() {
-      // Panel preview is intentionally simplified: always four equal columns.
-      // Width Mode remains visible as an indicator, but does not affect preview geometry.
-      if (this.displayMode === "masonry") {
-        return {
-          display: "block",
-          position: "relative",
-        };
-      }
-
-      return {
-        display: "grid",
-        gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-        alignItems: "start",
-        rowGap: this.previewRowGap,
-        columnGap: this.previewColumnGap,
-      };
+      return { display: "block", position: "relative" };
     },
 
     tagFilter() {
@@ -307,6 +293,10 @@ export default {
       this.scheduleLayout();
     },
 
+    widthMode() {
+      this.scheduleLayout();
+    },
+
     rowGap() {
       this.scheduleLayout();
     },
@@ -334,7 +324,7 @@ export default {
     this.loadItems();
   },
 
-  beforeDestroy() {
+  beforeUnmount() {
     this.$panel?.events?.off?.("page.sort", this.onPageChange);
     this.$panel?.events?.off?.("page.changeStatus", this.onPageChange);
     if (this.resizeObserver) this.resizeObserver.disconnect();
@@ -374,7 +364,7 @@ export default {
       this.error = null;
 
       try {
-        const source = encodeURIComponent(this.sourceKey.replaceAll("/", "+"));
+        const source = encodeURIComponent(this.sourceKey.startsWith("page://") ? this.sourceKey : this.sourceKey.replaceAll("/", "+"));
         const response = await this.$api.get(`organizer-preview/${source}`);
         this.items = Array.isArray(response?.items) ? response.items : [];
       } catch (error) {
@@ -391,10 +381,9 @@ export default {
       return Math.max(1, Math.min(12, Number(item.thumbnailWidth || 6)));
     },
 
-    itemStyle() {
-      // Width settings are deliberately ignored in the Panel preview.
-      // The preview always uses four equal columns for a stable overview.
-      return {};
+    itemWidthMode(item) {
+      return ["span", "minmax"].includes(item.thumbnailWidthMode)
+        ? item.thumbnailWidthMode : this.widthMode;
     },
 
     organizerElements() {
@@ -426,11 +415,6 @@ export default {
 
       if (!grid || !elements.length) return;
 
-      if (this.displayMode !== "masonry") {
-        this.resetMasonry();
-        return;
-      }
-
       const containerWidth = grid.clientWidth;
       if (!containerWidth) return;
 
@@ -450,28 +434,43 @@ export default {
       const gutterX = toPixels(this.previewColumnGap);
       const gutterY = toPixels(this.previewRowGap);
 
-      const columns = 4;
-      const width = Math.max(0, (containerWidth - gutterX * (columns - 1)) / columns);
-      const step = width + gutterX;
-      const bottoms = new Array(columns).fill(0);
-
-      elements.forEach((element) => {
-        let column = 0;
-        for (let i = 1; i < columns; i++) {
-          if (bottoms[i] < bottoms[column]) column = i;
+      // Preview uses the frontend default size scale, not project CSS overrides.
+      const columnWidth = (containerWidth - 11 * gutterX) / 12;
+      const mins = [60,170,280,410,520,630,740,850,960,1070,1180,1290];
+      const maxs = [140,250,360,490,600,710,820,930,1040,1150,1260,1370];
+      const placed = [];
+      let x = 0, y = 0, rowHeight = 0;
+      elements.forEach((element, index) => {
+        const item = this.visibleItems[index];
+        const span = this.itemSpan(item);
+        let width = columnWidth * span + gutterX * (span - 1);
+        if (this.itemWidthMode(item) === "minmax") {
+          const preferred = Math.max(mins[span - 1], Math.min(maxs[span - 1], width));
+          const columns = Math.max(1, Math.floor((containerWidth + gutterX) / Math.max(1, preferred * .90 + gutterX)));
+          width = (containerWidth - gutterX * (columns - 1)) / columns;
         }
-
+        width = Math.max(0, Math.min(containerWidth, width));
         element.style.position = "absolute";
         element.style.width = `${width}px`;
-        element.style.left = `${column * step}px`;
-        element.style.top = `${bottoms[column]}px`;
-
         const height = element.getBoundingClientRect().height;
-        bottoms[column] += height + gutterY;
+        if (this.displayMode === "masonry") {
+          const candidates = [0, ...placed.flatMap(r => [r.x + r.width + gutterX, r.x - width - gutterX])]
+            .filter(v => v >= -.5 && v + width <= containerWidth + .5)
+            .map(v => Math.max(0, Math.min(containerWidth - width, v)));
+          x = 0; y = Infinity;
+          candidates.forEach(v => {
+            const top = placed.reduce((h, r) => v < r.x + r.width + gutterX - .5 && v + width + gutterX > r.x + .5 ? Math.max(h, r.y + r.height + gutterY) : h, 0);
+            if (top < y - .5 || (Math.abs(top - y) <= .5 && v < x)) { x = v; y = top; }
+          });
+        } else if (x > 0 && x + width > containerWidth + .5) {
+          x = 0; y += rowHeight + gutterY; rowHeight = 0;
+        }
+        element.style.left = `${x}px`;
+        element.style.top = `${y}px`;
+        placed.push({ x, y, width, height });
+        if (this.displayMode !== "masonry") { x += width + gutterX; rowHeight = Math.max(rowHeight, height); }
       });
-
-      const height = Math.max(0, ...bottoms) - gutterY;
-      grid.style.height = `${Math.max(0, height)}px`;
+      grid.style.height = `${placed.reduce((h, r) => Math.max(h, r.y + r.height), 0)}px`;
     },
 
     scheduleLayout() {

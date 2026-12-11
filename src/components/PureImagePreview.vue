@@ -42,7 +42,10 @@
 </template>
 
 <script>
+import { mediaReferences } from "../mediaReferences.js";
 export default {
+  mixins: [mediaReferences(["image"])],
+  props: { content: { type: Object, default: () => ({}) } },
   data() {
     return {
       sitePrimaryColor: null,
@@ -56,7 +59,7 @@ export default {
   },
 
   watch: {
-    'image.link': {
+    'image.id': {
       handler() {
         this.loadPreviewImage();
       },
@@ -75,7 +78,7 @@ export default {
 
   computed: {
     image() {
-      return this.content.image?.[0] || {};
+      return this.pureMedia.image?.[0] || {};
     },
 
     lightbox() {
@@ -149,21 +152,24 @@ export default {
     },
 
     async loadPreviewImage() {
+      const id = this.image?.id;
       const link = this.image?.link;
+      const generation = (this.cropGeneration || 0) + 1;
+      this.cropGeneration = generation;
 
       this.previewUrl = null;
 
-      if (!link || this.content.crop !== true || !this.content.ratio) {
+      if ((!id && !link) || this.content.crop !== true || !this.content.ratio) {
         return;
       }
 
       try {
         // Resolve the Kirby file ID from the file API representation first.
-        const fileResponse = await this.$api.get(link);
+        const fileResponse = id ? null : await this.$api.get(link);
         const file = fileResponse?.data || fileResponse || {};
-        const id = file.id;
+        const fileId = id || file.id;
 
-        if (!id) {
+        if (!fileId) {
           return;
         }
 
@@ -171,15 +177,15 @@ export default {
         // frontend renderer generates. Kirby's thumb crop applies the file's
         // saved focus point itself.
         const response = await this.$api.get('image-preview', {
-          id,
+          id: fileId,
           ratio: this.content.ratio,
         });
 
         const data = response?.data || response || {};
-        this.previewUrl = data.url || null;
+        if (generation === this.cropGeneration) this.previewUrl = data.url || null;
       } catch (error) {
         console.warn('Pure Image: Could not load cropped preview.', error);
-        this.previewUrl = null;
+        if (generation === this.cropGeneration) this.previewUrl = null;
       }
     },
 

@@ -161,22 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   let activeFilters = { tag: [], group: [], year: [] };
 
-  function sortByVisualPosition(a, b) {
-    const rectA = a.getBoundingClientRect();
-    const rectB = b.getBoundingClientRect();
-
-    const topDiff = rectA.top - rectB.top;
-    if (Math.abs(topDiff) > 0.5) return topDiff;
-
-    const leftDiff = rectA.left - rectB.left;
-    if (Math.abs(leftDiff) > 0.5) return leftDiff;
-
-    return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-  }
-
-  function applyFilter(shouldAnimate = true, skipAnimation = false) {
-    const visibleClass = 'visible';
-
+  function applyFilter() {
     const shown = items.filter(item => {
       if (activeFilters.tag.length === 0 && activeFilters.group.length === 0 && activeFilters.year.length === 0) return true;
 
@@ -216,90 +201,45 @@ document.addEventListener('DOMContentLoaded', function () {
     const hasActiveFilter =
       activeFilters.tag.length > 0 || activeFilters.group.length > 0 || activeFilters.year.length > 0;
 
+    const reveal = [];
+
     if (emptyMessage) {
       const showEmpty = hasActiveFilter && shown.length === 0;
-
-      if (showEmpty) {
-        if (emptyMessage.hidden) {
-          emptyMessage.hidden = false;
-          emptyMessage.classList.remove('is-visible');
-          emptyMessage.offsetHeight;
-
-          requestAnimationFrame(() => {
-            emptyMessage.classList.add('is-visible');
-          });
+      if (showEmpty && emptyMessage.hidden) {
+        emptyMessage.hidden = false;
+        const effect = root.getAttribute('data-on-scroll-transition');
+        if (effect) {
+          emptyMessage.setAttribute('data-on-scroll-transition', effect);
+          reveal.push(emptyMessage);
         }
-      } else {
-        emptyMessage.classList.remove('is-visible');
+      } else if (!showEmpty) {
         emptyMessage.hidden = true;
+        emptyMessage.classList.remove('visible');
+        emptyMessage.removeAttribute('data-on-scroll-transition');
       }
     }
 
+    const shownSet = new Set(shown);
     items.forEach(item => {
-      item.style.display = shown.includes(item) ? '' : 'none';
+      item.style.display = shownSet.has(item) ? '' : 'none';
     });
 
     if (window.PureOrganizer) {
-      gridElements.forEach(gridElement => window.PureOrganizer.relayout(gridElement));
+      gridElements.forEach(gridElement => window.PureOrganizer.layout(gridElement));
     }
 
     if (window.updateFirstVisibleClass) {
       window.updateFirstVisibleClass();
     }
 
-    if (skipAnimation) {
-      shown.forEach(el => {
-        el.style.transition = 'none';
-        el.style.opacity = '1';
-        el.style.transform = 'none';
-        el.classList.add(visibleClass);
-      });
-      return;
-    }
-
-    if (shouldAnimate && shown.length) {
-      const toAnimate = shown.slice().sort(sortByVisualPosition);
-
-      toAnimate.forEach(el => {
-        el.classList.remove(visibleClass);
-        el.style.transition = 'none';
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(16px)';
-      });
-
-      gridElements.forEach(gridElement => gridElement.offsetHeight);
-
-      requestAnimationFrame(() => {
-        toAnimate.forEach((el, i) => {
-          el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-          el.style.opacity = '1';
-          el.style.transform = 'translateY(0)';
-          el.style.transitionDelay = `${Math.min(i * 100, 500)}ms`;
-          el.classList.add(visibleClass);
-        });
-
-        if (window.PureOrganizer) {
-          gridElements.forEach(gridElement => window.PureOrganizer.relayout(gridElement));
-        }
-      });
+    reveal.push(...shown);
+    if (window.replayOnScrollTransitions) {
+      window.replayOnScrollTransitions(reveal);
+    } else {
+      // No global transition script (or an older Core): show immediately.
+      reveal.forEach(el => el.classList.add('visible'));
     }
   }
-
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    items.forEach(el => {
-      if (el.style.display !== 'none') {
-        el.style.transition = 'none';
-        el.style.opacity = '1';
-        el.style.transform = 'none';
-      }
-    });
-
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      applyFilter(false, true);
-    }, 120);
-  });
 
   root.addEventListener('click', e => {
     const btn = e.target.closest('.filter-btn[data-type]');
@@ -336,7 +276,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
 
-    applyFilter(true, false);
+    applyFilter();
   });
 });
 </script>

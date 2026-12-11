@@ -109,3 +109,62 @@
 .pure-swiper .pure-swiper-video-frame:not(:has(> .pure-swiper-video-poster)) > video {
     visibility: visible;
 }
+
+/* The image and its placeholder share the exact same slide frame. */
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) figure.pure-image {
+    aspect-ratio: auto !important;
+    height: 100%;
+}
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) .pure-image picture,
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) .pure-image > a {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+}
+.pure-swiper .pure-swiper-image-placeholder {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* Establish slide geometry before Swiper initialization */
+
+.pure-swiper .swiper[data-aspect-ratio="fullscreen"] {
+    width: 100vw;
+    height: 100svh;
+}
+
+.pure-swiper .swiper-slide figure {
+    display: block;
+    width: 100%;
+}
+
+.pure-swiper .swiper-slide img,
+.pure-swiper .swiper-slide video {
+    display: block;
+    width: 100%;
+}
+
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) .swiper-slide figure,
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) .swiper-slide img,
+.pure-swiper .swiper:not([data-aspect-ratio="auto"]) .swiper-slide video {
+    height: 100%;
+}
+
+.pure-swiper .swiper[data-object-fit="contain"] .swiper-slide img,
+.pure-swiper .swiper[data-object-fit="contain"] .swiper-slide video {
+    object-fit: contain;
+}
+
+.pure-swiper .swiper[data-object-fit="cover"] .swiper-slide img,
+.pure-swiper .swiper[data-object-fit="cover"] .swiper-slide video {
+    object-fit: cover;
+}
+
+.pure-swiper .swiper[data-aspect-ratio="auto"] img.pure-swiper-image-placeholder,
+.pure-swiper .swiper[data-aspect-ratio="auto"] img[data-swiper-src]:not([data-swiper-requested]) {
+    object-fit: fill;
+}

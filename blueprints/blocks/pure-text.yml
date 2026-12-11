@@ -6,15 +6,19 @@ fields:
   text:
     label: Text
     type: writer
-    inline: true
+    inline: false
     marks:
-      - link
+      - bold
+      - italic
       - underline
+      - strike
+      - link
+    nodes:
+      - paragraph
+      - bulletList
+      - orderedList
     toolbar:
       inline: false
-      marks:
-        - link
-        - underline
 
   fontFamily:
     label: Font Family
