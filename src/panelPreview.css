@@ -566,3 +566,10 @@
 .pure-text-preview em, .pure-text-preview i { font-style: italic; }
 .pure-text-preview s, .pure-text-preview del { text-decoration: line-through; }
 .pure-text-preview u { text-decoration: underline; }
+
+.ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  margin: 0 !important;
+}

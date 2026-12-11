@@ -137,6 +137,7 @@ Pure Blocks can be made available throughout your project via your site's `confi
             'type' => 'group',
             'fieldsets' => [
                 'pure-text',
+                'pure-accordion',
                 'pure-button',
             ],
         ],
@@ -160,6 +161,7 @@ fieldsets:
   - pure-video
   - pure-swiper
   - pure-text
+  - pure-accordion
   - pure-button
   - pure-organizer
   - pure-spacer

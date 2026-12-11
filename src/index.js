@@ -6,6 +6,7 @@ import PureSiteFooterNavigationPreview from "./components/PureSiteFooterNavigati
 import PureSpacerPreview from "./components/PureSpacerPreview.vue"; 
 import PureImagePreview from "./components/PureImagePreview.vue";
 import PureTextPreview from "./components/PureTextPreview.vue";
+import PureAccordionPreview from "./components/PureAccordionPreview.vue";
 import PureVideoPreview from "./components/PureVideoPreview.vue";
 import PureSwiperPreview from "./components/PureSwiperPreview.vue";
 import PureOrganizerPreview from "./components/PureOrganizerPreview.vue";
@@ -21,6 +22,7 @@ panel.plugin("kirbypure/blocks", {
     "pure-spacer": PureSpacerPreview,
     "pure-image": PureImagePreview,
     "pure-text": PureTextPreview,
+    "pure-accordion": PureAccordionPreview,
     "pure-video": PureVideoPreview,
     "pure-swiper": PureSwiperPreview,
     "pure-organizer": PureOrganizerPreview,

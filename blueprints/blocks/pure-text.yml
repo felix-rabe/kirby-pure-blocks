@@ -15,6 +15,7 @@ fields:
       - link
     nodes:
       - paragraph
+      - heading
       - bulletList
       - orderedList
     toolbar:

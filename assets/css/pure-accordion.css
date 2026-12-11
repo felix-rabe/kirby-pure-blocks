@@ -1,0 +1,36 @@
+/* Pure Accordion */
+.pure-accordion__item { border-top: var(--pure-accordion-border, 1px solid currentColor); }
+.pure-accordion__item:last-child { border-bottom: var(--pure-accordion-border, 1px solid currentColor); }
+.pure-accordion__summary { display: flex; align-items: center; justify-content: space-between; gap: 1em; cursor: pointer; list-style: none; padding: var(--pure-accordion-title-padding, .6em 0); }
+.pure-accordion__summary::-webkit-details-marker { display: none; }
+.pure-accordion__arrow { flex: 0 0 auto; display: block; transition: transform .2s ease; }
+.pure-accordion__item[open] .pure-accordion__arrow { transform: rotate(180deg); }
+.pure-accordion__content { padding: var(--pure-accordion-content-padding, 0 0 1em); }
+.pure-accordion__content > :first-child { margin-top: 0; }
+.pure-accordion__content > :last-child { margin-bottom: 0; }
+
+.pure-accordion__arrow { width: var(--pure-accordion-arrow-size, 1em); height: var(--pure-accordion-arrow-size, 1em); }
+
+/* The opening reveal uses the global Pure transition choice. */
+.pure-accordion[data-pure-accordion-effect="fadeIn"] .pure-accordion__item[open] .pure-accordion__content,
+.pure-accordion[data-pure-accordion-effect="stagger"] .pure-accordion__item[open] .pure-accordion__content {
+    animation: pure-accordion-fade 500ms ease-out both;
+}
+.pure-accordion[data-pure-accordion-effect="stagger"] .pure-accordion__item[open] .pure-accordion__content { animation-delay: 100ms; }
+.pure-accordion[data-pure-accordion-effect="fadeInSlideUp"] .pure-accordion__item[open] .pure-accordion__content {
+    animation: pure-accordion-slide-up 500ms ease-out both;
+}
+@keyframes pure-accordion-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pure-accordion-slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .pure-accordion .pure-accordion__item[open] .pure-accordion__content { animation: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pure-accordion__arrow { transition: none; }
+}
+
+.pure-accordion__plus { flex: 0 0 auto; display: block; width: var(--pure-accordion-arrow-size, 1em); height: var(--pure-accordion-arrow-size, 1em); }
+.pure-accordion__plus-vertical { transition: opacity .2s ease; }
+.pure-accordion__item[open] .pure-accordion__plus-vertical { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .pure-accordion__plus-vertical { transition: none; } }

@@ -24,6 +24,8 @@ Kirby::plugin('kirbypure/blocks', [
 
         'blocks/pure-text' =>
             __DIR__ . '/blueprints/blocks/pure-text.yml',
+        'blocks/pure-accordion' =>
+            __DIR__ . '/blueprints/blocks/pure-accordion.yml',
 
         'blocks/pure-organizer' =>
             __DIR__ . '/blueprints/blocks/pure-organizer.yml',
@@ -112,6 +114,8 @@ Kirby::plugin('kirbypure/blocks', [
 
         'blocks/pure-text' =>
             __DIR__ . '/snippets/blocks/pure-text.php',
+        'blocks/pure-accordion' =>
+            __DIR__ . '/snippets/blocks/pure-accordion.php',
 
         'blocks/pure-organizer' =>
             __DIR__ . '/snippets/blocks/pure-organizer.php',
@@ -180,6 +184,7 @@ Kirby::plugin('kirbypure/blocks', [
                 '/media/plugins/kirbypure/blocks/css/pure-navigation.css',
                 '/media/plugins/kirbypure/blocks/css/pure-organizer.css',
                 '/media/plugins/kirbypure/blocks/css/pure-blocks.css',
+                '/media/plugins/kirbypure/blocks/css/pure-accordion.css',
                 '/media/plugins/kirbypure/blocks/css/pure-parvus.css',
                 '/media/plugins/kirbypure/blocks/css/pure-swiper.css',
             ];

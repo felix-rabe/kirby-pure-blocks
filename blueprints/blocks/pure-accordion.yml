@@ -1,0 +1,62 @@
+name: Pure Accordion
+icon: list-bullet
+preview: pure-accordion
+
+fields:
+  titleFontSize:
+    label: Title Font Size
+    type: select
+    width: 1/2
+    required: true
+    default: s
+    options:
+      xxs: XXS
+      xs: XS
+      s: S
+      sm: SM
+      m: M
+      ml: ML
+      l: L
+      xl: XL
+      xxl: XXL
+      3xl: 3XL
+      4xl: 4XL
+  contentFontSize:
+    label: Content Font Size
+    type: select
+    width: 1/2
+    required: true
+    default: s
+    options:
+      xxs: XXS
+      xs: XS
+      s: S
+      sm: SM
+      m: M
+      ml: ML
+      l: L
+      xl: XL
+      xxl: XXL
+      3xl: 3XL
+      4xl: 4XL
+  iconType:
+    label: Icon
+    type: select
+    default: arrow
+    required: true
+    options:
+      arrow: Arrow
+      plus: Plus / Minus
+  items:
+    label: Items
+    type: structure
+    required: true
+    fields:
+      title:
+        label: Title
+        type: text
+        required: true
+      text:
+        label: Text
+        type: writer
+        required: true

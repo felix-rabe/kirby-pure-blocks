@@ -8,6 +8,7 @@
     @update="update"
   >
     <div class="pure-text-preview__indicators">
+      <span v-for="level in headingLevels" :key="level" class="pure-preview__indicator">{{ level }}</span>
       <span class="pure-preview__indicator">SIZE {{ selectedFontSize.toUpperCase() }}</span>
     </div>
     <div
@@ -51,6 +52,15 @@ export default {
   },
 
   computed: {
+    headingLevels() {
+      const template = document.createElement('template');
+      template.innerHTML = String(this.content?.text || '');
+      return [...new Set(Array.from(
+        template.content.querySelectorAll('h1, h2, h3, h4, h5, h6'),
+        heading => heading.tagName.toUpperCase()
+      ))];
+    },
+
     selectedFontSize() {
       const size = String(this.content?.fontsize || 's').toLowerCase();
       return ['xxs', 'xs', 's', 'sm', 'm', 'ml', 'l', 'xl', 'xxl', '3xl', '4xl'].includes(size) ? size : 's';
