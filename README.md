@@ -247,35 +247,6 @@ Third-party licenses are documented in `THIRD_PARTY_LICENSES`.
 ],
 ```
 
-## Structure
-
-```text
-kirby-pure-blocks/
-├── assets/
-│   ├── css/
-│   ├── js/
-│   └── screenshots/
-├── blueprints/
-│   ├── blocks/
-│   ├── fields/
-│   ├── groups/
-│   ├── pages/
-│   ├── sections/
-│   └── tabs/
-├── snippets/
-│   ├── blocks/
-│   ├── organizer/
-│   └── render/
-├── src/
-│   ├── components/
-│   └── index.js
-├── composer.json
-├── package.json
-├── index.css
-├── index.js
-└── index.php
-```
-
 ## License
 
 MIT © 2026 Felix Rabe
