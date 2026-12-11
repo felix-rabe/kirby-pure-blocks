@@ -20,6 +20,18 @@ It includes image, video, swiper, text, organizer and spacer blocks as well as b
 
 ## Installation
 
+### Composer
+
+Run the following command from your Kirby project root:
+
+```bash
+composer require felix-rabe/kirby-pure-blocks
+```
+
+Kirby Pure and ThumbHash are installed automatically as dependencies.
+
+### Manual
+
 Copy this repository to:
 
 ```text
