@@ -8,7 +8,7 @@
 }
 
 .pure-swiper-caption {
-    margin-top: var(--size-xs);
+    margin-top: var(--size-s);
     color: var(--color-fourth);
 }
 

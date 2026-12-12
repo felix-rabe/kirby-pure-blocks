@@ -68,9 +68,10 @@
 </template>
 
 <script>
+import { captionPreview } from "../captionPreview.js";
 import { mediaReferences } from "../mediaReferences.js";
 export default {
-  mixins: [mediaReferences(["video", "poster"])],
+  mixins: [captionPreview, mediaReferences(["video", "poster"])],
   props: { content: { type: Object, default: () => ({}) } },
   computed: {
     video() {
@@ -176,6 +177,7 @@ export default {
       const align = this.content.captiontextalign || "left";
 
       return {
+        "--pure-preview-caption-color": this.pureCaptionColor,
         textAlign: ["left", "center", "right"].includes(align) ? align : "left",
       };
     },

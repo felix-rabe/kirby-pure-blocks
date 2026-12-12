@@ -6,8 +6,8 @@
     --scale: 1;
     position: relative;
     width: 100%;
-    row-gap: var(--organizer-row-gap, 0px);
-    column-gap: var(--organizer-column-gap, 0px);
+    row-gap: var(--organizer-row-gap, var(--size-s));
+    column-gap: var(--organizer-column-gap, var(--size-s));
 }
 
 .pure-organizer .pure-organizer-item,
@@ -29,8 +29,8 @@
     .pure-organizer {
         display: grid;
         grid-template-columns: 1fr;
-        row-gap: var(--organizer-row-gap, 0px);
-    column-gap: var(--organizer-column-gap, 0px);
+        row-gap: var(--organizer-row-gap, var(--size-s));
+    column-gap: var(--organizer-column-gap, var(--size-s));
         height: auto !important;
     }
 }
@@ -123,9 +123,9 @@
 .filter-buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--size-xs);
+    gap: var(--size-s);
     z-index: 3;
-    margin-bottom: var(--size-m);
+    margin-bottom: var(--size-s);
 }
 
 .filter-buttons.is-sticky {
@@ -332,8 +332,8 @@ div.btn {
     display: flex;
     flex-wrap: wrap;
     flex-direction: column;
-    gap: var(--size-xxs);
-    padding: var(--size-xxs);
+    gap: var(--size-s);
+    padding: var(--size-s);
 }
 
 /* When a thumbnail starts with text/content, tags participate in the normal
@@ -350,11 +350,11 @@ div.btn {
 .meta-infos-wrapper {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--size-xxs);
+    gap: var(--size-s);
 }
 
 .meta-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--size-xxs);
+  gap: var(--size-s);
 }

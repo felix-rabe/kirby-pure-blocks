@@ -90,12 +90,12 @@ export default {
 .pure-accordion-preview { font-family: "TeX Gyre Heros", helvetica, arial, sans-serif; width: 100%; overflow-wrap: anywhere; }
 .pure-accordion-preview details { border-top: 1px solid currentColor; }
 .pure-accordion-preview details:last-child { border-bottom: 1px solid currentColor; }
-.pure-accordion-preview summary { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .6em 0; cursor: pointer; list-style: none; line-height: 1.2; }
+.pure-accordion-preview summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; cursor: pointer; list-style: none; line-height: 1.2; }
 .pure-accordion-preview summary::-webkit-details-marker { display: none; }
 .pure-accordion-preview__arrow { flex: 0 0 auto; display: block; width: 1em; height: 1em; transition: transform .2s ease; }
 .pure-accordion-preview details[open] .pure-accordion-preview__arrow { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .pure-accordion-preview__arrow { transition: none; } }
-.pure-accordion-preview__content { padding-bottom: .6em; line-height: 1.4; }
+.pure-accordion-preview__content { padding-bottom: 1rem; line-height: 1.4; }
 .pure-accordion-preview__content :deep(a) { color: var(--color-tertiary); text-decoration: underline; text-decoration-thickness: var(--text-underline-thickness); }
  .pure-accordion-preview__plus { flex: 0 0 auto; display: block; width: 1em; height: 1em; }
 .pure-accordion-preview__plus-vertical { transition: opacity .2s ease; }

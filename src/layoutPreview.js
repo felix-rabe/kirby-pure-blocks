@@ -57,7 +57,7 @@ function applyPreview(layout, attrs = {}) {
   layout.style.setProperty("--pure-layout-preview-padding-top", previewSpace(attr(attrs, "paddingTop", "none")));
   layout.style.setProperty("--pure-layout-preview-padding-bottom", previewSpace(attr(attrs, "paddingBottom", "none")));
   layout.style.setProperty("--pure-layout-preview-padding-sides", previewSpace(attr(attrs, "paddingLeftRight", "none")));
-  layout.style.setProperty("--pure-layout-preview-column-gap", previewSpace(attr(attrs, "columnGap", "none")));
+  layout.style.setProperty("--pure-layout-preview-column-gap", previewSpace(attr(attrs, "columnGap", "s")));
   layout.style.setProperty("--pure-layout-preview-row-gap", previewSpace(attr(attrs, "rowGap", "s")));
   layout.style.setProperty("--pure-layout-preview-align-items", String(attr(attrs, "alignItems", "start")));
 

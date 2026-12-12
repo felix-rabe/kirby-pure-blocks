@@ -20,7 +20,7 @@ figure.pure-video {
 
 figure.pure-image figcaption,
 figure.pure-video figcaption {
-    margin-top: var(--size-xs);
+    margin-top: var(--size-s);
 }
 
 .pure-image img,

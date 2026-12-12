@@ -16,7 +16,7 @@ $layouts = $page->layout()->toLayouts();
   <?php foreach ($layouts as $layout): ?>
 
     <?php
-    $columnGap = $layout->columnGap()->or('none')->value();
+    $columnGap = $layout->columnGap()->or('s')->value();
     $rowGap = $layout->rowGap()->or('s')->value();
     $marginTop = $layout->marginTop()->or('s')->value();
     $marginBottom = $layout->marginBottom()->or('s')->value();

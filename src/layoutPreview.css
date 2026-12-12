@@ -22,7 +22,7 @@
   padding-block-end: var(--pure-layout-preview-padding-bottom, 0);
   padding-inline-start: var(--pure-layout-preview-padding-sides, 0);
   padding-inline-end: var(--pure-layout-preview-padding-sides, 0);
-  column-gap: var(--pure-layout-preview-column-gap, 0) !important;
+  column-gap: var(--pure-layout-preview-column-gap, 1rem) !important;
   align-items: var(--pure-layout-preview-align-items, start);
 }
 

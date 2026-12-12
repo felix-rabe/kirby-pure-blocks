@@ -324,6 +324,7 @@ Kirby::plugin('kirbypure/blocks', [
                         'tablet' => $tablet,
                         'desktop' => $desktop,
                         'colorTertiary' => $site->colorTertiary()->or('#0000FF')->value(),
+                        'colorFourth' => $site->colorFourth()->or('#808080')->value(),
                         'underlineThickness' => preg_match('/^(?:auto|from-font|(?:\d*\.)?\d+(?:px|em|rem))$/', $underlineThickness) ? $underlineThickness : 'auto',
                     ];
                 },

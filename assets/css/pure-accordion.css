@@ -1,11 +1,11 @@
 /* Pure Accordion */
 .pure-accordion__item { border-top: var(--pure-accordion-border, 1px solid currentColor); }
 .pure-accordion__item:last-child { border-bottom: var(--pure-accordion-border, 1px solid currentColor); }
-.pure-accordion__summary { display: flex; align-items: center; justify-content: space-between; gap: 1em; cursor: pointer; list-style: none; padding: var(--pure-accordion-title-padding, .6em 0); }
+.pure-accordion__summary { display: flex; align-items: center; justify-content: space-between; gap: var(--size-s); cursor: pointer; list-style: none; padding: var(--pure-accordion-title-padding, var(--size-s) 0); }
 .pure-accordion__summary::-webkit-details-marker { display: none; }
 .pure-accordion__arrow { flex: 0 0 auto; display: block; transition: transform .2s ease; }
 .pure-accordion__item[open] .pure-accordion__arrow { transform: rotate(180deg); }
-.pure-accordion__content { padding: var(--pure-accordion-content-padding, 0 0 1em); }
+.pure-accordion__content { padding: var(--pure-accordion-content-padding, 0 0 var(--size-s)); }
 .pure-accordion__content > :first-child { margin-top: 0; }
 .pure-accordion__content > :last-child { margin-bottom: 0; }
 

@@ -11,8 +11,8 @@ $showTags          = (bool)($grid['showTags'] ?? false);
 $showGroups        = (bool)($grid['showGroups'] ?? false);
 $showPageTitle     = (bool)($grid['showPageTitle'] ?? false);
 $showMeta          = $showTags || $showGroups || $showPageTitle;
-$rowGapValue       = (string)($grid['rowGapValue'] ?? '0px');
-$columnGapValue    = (string)($grid['columnGapValue'] ?? '0px');
+$rowGapValue       = (string)($grid['rowGapValue'] ?? 'var(--size-s)');
+$columnGapValue    = (string)($grid['columnGapValue'] ?? 'var(--size-s)');
 $groupKey          = (string)($groupKey ?? 'all');
 ?>
 <div class="pure-organizer"

@@ -42,9 +42,10 @@
 </template>
 
 <script>
+import { captionPreview } from "../captionPreview.js";
 import { mediaReferences } from "../mediaReferences.js";
 export default {
-  mixins: [mediaReferences(["image"])],
+  mixins: [captionPreview, mediaReferences(["image"])],
   props: { content: { type: Object, default: () => ({}) } },
   data() {
     return {
@@ -128,6 +129,7 @@ export default {
       const align = this.content.captiontextalign || 'left';
 
       return {
+        "--pure-preview-caption-color": this.pureCaptionColor,
         textAlign: ['left', 'center', 'right'].includes(align) ? align : 'left',
       };
     },
