@@ -99,6 +99,9 @@ export default {
           primary,
           secondary
         ),
+        '--pure-preview-btn-transition': this.setting('buttontransition', 'buttonTransition') === 'hard'
+          ? 'none'
+          : 'color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease',
         '--pure-preview-btn-radius': this.buttonRadius,
         '--pure-preview-btn-padding': this.buttonPadding,
       };
@@ -177,7 +180,7 @@ export default {
   border: 1px solid var(--pure-preview-btn-border);
   border-radius: var(--pure-preview-btn-radius);
   padding: var(--pure-preview-btn-padding);
-  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+  transition: var(--pure-preview-btn-transition, none);
   font-family: "TeX Gyre Heros", helvetica, arial, sans-serif;
   font-weight: 400;
   letter-spacing: 0.02em;

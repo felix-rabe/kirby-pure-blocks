@@ -529,7 +529,7 @@
   border: 1px solid var(--pure-preview-btn-border);
   border-radius: var(--pure-preview-btn-radius);
   padding: var(--pure-preview-btn-padding);
-  transition: color .3s ease, background-color .3s ease, border-color .3s ease;
+  transition: var(--pure-preview-btn-transition, none);
   font-family: "TeX Gyre Heros", helvetica, arial, sans-serif;
   font-weight: 400;
   letter-spacing: .02em;
