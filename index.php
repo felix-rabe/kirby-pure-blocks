@@ -1,6 +1,7 @@
 <?php
 
 Kirby::plugin('kirbypure/blocks', [
+
     'blueprints' => [
 
         // Pages
@@ -572,4 +573,4 @@ Kirby::plugin('kirbypure/blocks', [
             ]
         ]
     ]
-]);
+], version: '0.2.1');
