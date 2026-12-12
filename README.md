@@ -6,7 +6,7 @@
 
 `Kirby Pure Blocks` extends `Kirby Pure` with a shared image, video and link rendering, and reusable reference-blocks.
 
-It includes image, video, swiper, text, organizer and spacer blocks as well as basic header and footer navigation.
+It includes image, video, swiper, text, accordion, organizer and spacer blocks as well as basic header and footer navigation.
 
 ## Requirements
 
@@ -239,15 +239,6 @@ snippets/render/
 Frontend functionality uses the bundled `Parvus`, `Swiper` and `Unlazy` libraries.
 
 Third-party licenses are documented in `THIRD_PARTY_LICENSES`.
-
-### Recommended ThumbHash Settings
-
-```php
-'tobimori.thumbhash' => [
-    'sampleMaxSize' => 100,
-    'blurRadius' => 3,
-],
-```
 
 ## License
 
