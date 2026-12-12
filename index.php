@@ -573,4 +573,4 @@ Kirby::plugin('kirbypure/blocks', [
             ]
         ]
     ]
-], version: '0.2.1');
+], version: '0.2.2');
