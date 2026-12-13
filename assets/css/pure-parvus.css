@@ -191,3 +191,23 @@ a.lightbox {
     opacity: 0;
     pointer-events: none;
 }
+
+/* Keep the trigger geometry and focus target intact during image zoom. */
+.parvus-trigger.pure-parvus-thumbnail-hidden img,
+.parvus-trigger.pure-parvus-thumbnail-hidden .parvus-zoom__indicator {
+    visibility: hidden !important;
+}
+
+/* Keep the returning image opaque until Parvus completes the zoom.
+   The thumbnail takes over when the lightbox is hidden. */
+.parvus--is-closing .parvus__slide[aria-hidden="false"] .parvus__content > img:not(.pure-parvus-video-placeholder) {
+    opacity: 1 !important;
+    transition-property: transform !important;
+}
+
+/* Opening: preserve Parvus' initial opacity: 0 while it prepares the
+   source geometry, then reveal immediately when the zoom starts.
+   Keep the native transform duration and timing function. */
+.parvus__slide[aria-hidden="false"] .parvus__content > img:not(.pure-parvus-video-placeholder) {
+    transition-property: transform !important;
+}

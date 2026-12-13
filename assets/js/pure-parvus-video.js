@@ -9,6 +9,37 @@ document.addEventListener("DOMContentLoaded", () => {
     let prvs = null;
     let observer = null;
     let activeTrigger = null;
+    let thumbnailObserver = null;
+    let imageSource = null;
+    let hiddenThumbnail = null;
+
+    function hideThumbnail(source = null) {
+        if (hiddenThumbnail === source) return;
+        hiddenThumbnail?.classList.remove('pure-parvus-thumbnail-hidden');
+        hiddenThumbnail = source;
+        hiddenThumbnail?.classList.add('pure-parvus-thumbnail-hidden');
+    }
+
+    function syncThumbnail() {
+        const root = document.querySelector('.parvus');
+        if (!root || root.getAttribute('aria-hidden') !== 'false') {
+            hideThumbnail();
+            imageSource = null;
+            return;
+        }
+        // Parvus sets aria-hidden only after its return transition completes.
+        if (root.classList.contains('parvus--is-closing')) return;
+        const image = activeSlide()?.querySelector('.parvus__content > img');
+        // Keep the original visible while the large image is still loading.
+        // Parvus clears inline opacity when its opening transform starts.
+        hideThumbnail(imageSource && image && image.style.opacity !== '0'
+            ? imageSource : null);
+    }
+
+    function selectThumbnail(source) {
+        imageSource = source && !source.dataset?.parvusVideo ? source : null;
+        syncThumbnail();
+    }
 
     const selector = '.pure-image-desktop a.lightbox, .pure-video-desktop a.lightbox';
 
@@ -184,15 +215,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
             observe();
+            const root = document.querySelector('.parvus');
+            if (root) {
+                thumbnailObserver = new MutationObserver(syncThumbnail);
+                thumbnailObserver.observe(root, {
+                    subtree: true,
+                    childList: true,
+                    attributes: true,
+                    attributeFilter: ['aria-hidden', 'class', 'style']
+                });
+            }
 
             prvs.on('open', event => {
                 const source = eventSource(event);
+                selectThumbnail(source);
                 if (source?.dataset?.parvusVideo) activeTrigger = source;
                 sync();
             });
 
             prvs.on('select', event => {
                 const source = eventSource(event);
+                selectThumbnail(source);
                 activeTrigger = source?.dataset?.parvusVideo ? source : null;
                 removeMountedVideos();
                 sync();
@@ -202,6 +245,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 finishVideoClose();
             });
         } else if (!desktop && prvs) {
+            thumbnailObserver?.disconnect();
+            thumbnailObserver = null;
+            hideThumbnail();
+            imageSource = null;
             observer?.disconnect();
             observer = null;
             removeMountedVideos();
