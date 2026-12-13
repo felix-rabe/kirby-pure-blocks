@@ -211,3 +211,26 @@ a.lightbox {
 .parvus__slide[aria-hidden="false"] .parvus__content > img:not(.pure-parvus-video-placeholder) {
     transition-property: transform !important;
 }
+
+/* Video zoom uses the real video, not the invisible Parvus helper. */
+.parvus__content .pure-parvus-video {
+    transform-origin: left top;
+    transition: none;
+    visibility: hidden;
+}
+.parvus__content .pure-parvus-video.is-visible,
+.parvus__content .pure-parvus-video.is-visible.is-closing {
+    visibility: visible;
+    opacity: 1;
+}
+.parvus--is-closing .parvus__content > img.is-video-mounted {
+    transition: none !important;
+}
+.parvus-trigger.pure-parvus-thumbnail-hidden video {
+    visibility: hidden !important;
+}
+
+/* Suppress the intermediate paint when returning a video during gallery navigation. */
+video.pure-parvus-switch-handoff:not(.pure-parvus-video) {
+    visibility: hidden !important;
+}

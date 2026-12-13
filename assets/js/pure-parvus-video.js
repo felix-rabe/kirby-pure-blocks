@@ -12,6 +12,91 @@ document.addEventListener("DOMContentLoaded", () => {
     let thumbnailObserver = null;
     let imageSource = null;
     let hiddenThumbnail = null;
+    let openingVideo = false;
+    let videoAnimation = null;
+    let mountedVideo = null;
+    const outgoingVideos = new Set();
+
+    function zoomOptions(video) {
+        const style = getComputedStyle(video);
+        const raw = style.getPropertyValue('--parvus-transition-duration').trim();
+        const duration = parseFloat(raw) * (raw.endsWith('ms') ? 1 : 1000);
+        return {
+            duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (Number.isFinite(duration) ? duration : 300),
+            easing: style.getPropertyValue('--parvus-transition-timing-function').trim() || 'ease',
+            fill: 'both'
+        };
+    }
+
+    function sourceTransform(from, to) {
+        if (!from.width || !from.height || !to.width || !to.height) return 'none';
+        return `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`;
+    }
+
+    function moveVideo(video, parent, before = null) {
+        const playing = !video.paused && !video.ended;
+        if (typeof parent.moveBefore === 'function' && video.isConnected && parent.isConnected) {
+            try { parent.moveBefore(video, before); } catch (_) { parent.insertBefore(video, before); }
+        } else {
+            parent.insertBefore(video, before);
+        }
+        if (playing && video.paused) video.play().catch(() => {});
+    }
+
+    function restoreVideo(switching = false) {
+        const state = mountedVideo;
+        if (!state) return;
+        mountedVideo = null;
+        videoAnimation?.cancel();
+        videoAnimation = null;
+        restoreState(state, switching);
+    }
+
+    function restoreState(state, switching = false) {
+        const { video, placeholder, style, className } = state;
+        if (placeholder.parentNode) {
+            if (switching) video.style.setProperty('visibility', 'hidden', 'important');
+            moveVideo(video, placeholder.parentNode, placeholder);
+            if (style === null) video.removeAttribute('style');
+            else video.setAttribute('style', style);
+            video.className = className;
+            placeholder.remove();
+            if (switching) {
+                // Hide only the handoff paint; do not change the saved inline style.
+                video.classList.add('pure-parvus-switch-handoff');
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    video.classList.remove('pure-parvus-switch-handoff');
+                }));
+            }
+        }
+    }
+
+    function finishOutgoing(state) {
+        if (!outgoingVideos.delete(state)) return;
+        restoreState(state, true);
+    }
+
+    function deferOutgoingVideo() {
+        const state = mountedVideo;
+        if (!state) return;
+        mountedVideo = null;
+        outgoingVideos.add(state);
+        const slider = state.video.closest('.parvus__slider');
+        // Parvus has already changed the slider transform at select time.
+        // Keep the outgoing video inside its slide until that motion ends.
+        requestAnimationFrame(() => {
+            if (!outgoingVideos.has(state)) return;
+            const animations = slider?.getAnimations?.().filter(animation =>
+                animation.transitionProperty === 'transform') || [];
+            if (animations.length) {
+                Promise.allSettled(animations.map(animation => animation.finished))
+                    .then(() => finishOutgoing(state));
+            } else {
+                // Older browsers may not expose CSS transitions through WAAPI.
+                setTimeout(() => finishOutgoing(state), zoomOptions(state.video).duration);
+            }
+        });
+    }
 
     function hideThumbnail(source = null) {
         if (hiddenThumbnail === source) return;
@@ -29,6 +114,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         // Parvus sets aria-hidden only after its return transition completes.
         if (root.classList.contains('parvus--is-closing')) return;
+        const mounted = activeSlide()?.querySelector('.pure-parvus-video.is-visible');
+        if (mounted && activeTrigger?.dataset?.parvusVideo) {
+            hideThumbnail(activeTrigger);
+            return;
+        }
         const image = activeSlide()?.querySelector('.parvus__content > img');
         // Keep the original visible while the large image is still loading.
         // Parvus clears inline opacity when its opening transform starts.
@@ -53,7 +143,6 @@ document.addEventListener("DOMContentLoaded", () => {
         activeTrigger = trigger.dataset?.parvusVideo ? trigger : null;
     }, true);
 
-    const boolData = (el, name) => el?.dataset?.[name] === '1';
 
     const activeSlide = () =>
         document.querySelector('.parvus__slide[aria-hidden="false"]');
@@ -64,12 +153,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return event?.detail?.source || event?.detail?.detail?.source || null;
     }
 
-    function removeMountedVideos(exceptSlide = null) {
-        document.querySelectorAll('.parvus__slide .pure-parvus-video').forEach(video => {
-            if (exceptSlide && exceptSlide.contains(video)) return;
-            video.pause();
-            video.remove();
-        });
+    function removeMountedVideos(exceptSlide = null, switching = false) {
+        if (mountedVideo && (!exceptSlide || !exceptSlide.contains(mountedVideo.video))) restoreVideo(switching);
+        if (switching) return;
         document.querySelectorAll('.parvus__slide img.is-video-mounted').forEach(img => {
             if (exceptSlide && exceptSlide.contains(img)) return;
             img.classList.remove('is-video-mounted', 'pure-parvus-video-placeholder');
@@ -77,29 +163,40 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function finishVideoClose() {
-        const videos = Array.from(document.querySelectorAll('.parvus__slide .pure-parvus-video'));
-        if (!videos.length) {
+        const slide = activeSlide();
+        const video = slide?.querySelector('.pure-parvus-video');
+        const helper = slide?.querySelector('img.is-video-mounted');
+        const trigger = activeTrigger;
+        const source = mountedVideo?.placeholder;
+        if (!video || !helper) { restoreVideo(); activeTrigger = null; return; }
+        const current = video.getBoundingClientRect();
+        videoAnimation?.cancel();
+        videoAnimation = null;
+        const base = video.getBoundingClientRect();
+        video.classList.add('is-closing');
+        const finish = () => {
+            if (activeTrigger !== trigger || !mountedVideo) return;
+            restoreVideo();
+            hideThumbnail();
+            if (helper.isConnected) helper.dispatchEvent(new Event('transitionend'));
             activeTrigger = null;
+            removeMountedVideos();
+        };
+        if (!source || !video.classList.contains('is-visible')) {
+            requestAnimationFrame(finish);
             return;
         }
-
-        // Do not tear the medium out at the start of Parvus' close transition.
-        // Fade it with the overlay, then clean up only after that transition has
-        // had time to finish. This also keeps Parvus' own helper node intact.
-        videos.forEach(video => {
-            video.pause();
-            video.classList.remove('is-visible');
-            video.classList.add('is-closing');
-        });
-
-        activeTrigger = null;
-
-        window.setTimeout(() => {
-            removeMountedVideos();
-        }, 350);
+        const target = source.getBoundingClientRect();
+        videoAnimation = video.animate([
+            { transform: sourceTransform(base, current) },
+            { transform: sourceTransform(base, target) }
+        ], zoomOptions(video));
+        videoAnimation.finished.then(finish, () => {});
     }
 
     function mountVideo() {
+        const root = document.querySelector('.parvus');
+        if (!root || root.getAttribute('aria-hidden') !== 'false' || root.classList.contains('parvus--is-closing')) return false;
         const slide = activeSlide();
         if (!slide) return false;
 
@@ -120,6 +217,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const content = slide?.querySelector('.parvus__content');
         if (!slide || !content) return false;
 
+        for (const state of outgoingVideos) {
+            if (slide.contains(state.video)) finishOutgoing(state);
+        }
         removeMountedVideos(slide);
 
         let video = content.querySelector('.pure-parvus-video');
@@ -129,22 +229,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 helper.classList.add('pure-parvus-video-placeholder', 'is-video-mounted');
             }
 
-            video = document.createElement('video');
-            video.className = 'pure-parvus-video';
-            video.src = activeTrigger.dataset.parvusVideo;
-
-            const poster = activeTrigger.dataset.parvusVideoPoster;
-            if (poster) video.poster = poster;
-
-            video.autoplay = boolData(activeTrigger, 'parvusVideoAutoplay');
-            video.controls = boolData(activeTrigger, 'parvusVideoControls');
-            if (boolData(activeTrigger, 'parvusVideoDisablePictureInPicture')) {
-                video.setAttribute('disablepictureinpicture', '');
-            }
-            video.loop = boolData(activeTrigger, 'parvusVideoLoop');
-            video.muted = boolData(activeTrigger, 'parvusVideoMuted');
-            video.playsInline = boolData(activeTrigger, 'parvusVideoPlaysinline');
-            video.preload = 'metadata';
+            const source = activeTrigger.querySelector('video');
+            if (!source) return false;
+            const rect = source.getBoundingClientRect();
+            const placeholder = document.createElement('div');
+            placeholder.style.cssText = `display:block;width:100%;height:${rect.height}px;aspect-ratio:${rect.width} / ${rect.height};`;
+            placeholder.setAttribute('aria-hidden', 'true');
+            source.before(placeholder);
+            mountedVideo = { video: source, placeholder, style: source.getAttribute('style'), className: source.className.replace(/\bpure-parvus-switch-handoff\b/g, '').trim() };
+            video = source;
+            video.classList.remove('pure-parvus-switch-handoff');
+            video.classList.add('pure-parvus-video');
+            moveVideo(video, content);
 
             // Mirror the configured Pure Video frame in the lightbox.
             // object-fit/object-position only create the same crop when the
@@ -164,13 +260,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 video.style.height = 'auto';
             }
 
-            content.appendChild(video);
-        }
-
-        requestAnimationFrame(() => {
+            const zoom = openingVideo;
+            openingVideo = false;
+            video.style.setProperty('max-width', 'calc(100vw - 2rem)');
+            video.style.setProperty('max-height', 'calc(100svh - 5rem)');
+            const target = video.getBoundingClientRect();
+            if (zoom) {
+                videoAnimation?.cancel();
+                videoAnimation = video.animate([
+                    { transform: sourceTransform(target, rect) },
+                    { transform: 'none' }
+                ], zoomOptions(video));
+            }
             video.classList.add('is-visible');
-            if (video.autoplay) video.play().catch(() => {});
-        });
+            hideThumbnail(activeTrigger);
+        }
 
         return true;
     }
@@ -230,27 +334,35 @@ document.addEventListener("DOMContentLoaded", () => {
                 const source = eventSource(event);
                 selectThumbnail(source);
                 if (source?.dataset?.parvusVideo) activeTrigger = source;
+                openingVideo = Boolean(activeTrigger);
                 sync();
             });
 
             prvs.on('select', event => {
+                videoAnimation?.cancel();
+                videoAnimation = null;
+                openingVideo = false;
                 const source = eventSource(event);
                 selectThumbnail(source);
                 activeTrigger = source?.dataset?.parvusVideo ? source : null;
-                removeMountedVideos();
+                deferOutgoingVideo();
                 sync();
             });
 
             prvs.on('close', () => {
+                for (const state of outgoingVideos) finishOutgoing(state);
                 finishVideoClose();
             });
         } else if (!desktop && prvs) {
+            videoAnimation?.cancel();
+            videoAnimation = null;
             thumbnailObserver?.disconnect();
             thumbnailObserver = null;
             hideThumbnail();
             imageSource = null;
             observer?.disconnect();
             observer = null;
+            for (const state of outgoingVideos) finishOutgoing(state);
             removeMountedVideos();
             prvs.destroy();
             prvs = null;
