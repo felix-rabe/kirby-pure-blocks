@@ -1,15 +1,16 @@
 <template>
   <div
     class="pure-site-header-navigation-preview"
+    :style="navigationStyle"
     :class="{
-      'pure-site-header-navigation-preview--mobile': mobileMenu,
+      'pure-site-header-navigation-preview--mobile': mobileMenu && editorWidth < 600,
       'pure-site-header-navigation-preview--sticky': sticky,
       'pure-site-header-navigation-preview--hide-on-scroll': hideOnScroll
     }"
   >
     <span
       v-if="showSiteTitle"
-      class="pure-site-header-navigation-preview__title"
+      class="pure-site-header-navigation-preview__title pure-navigation-preview__link"
     >
       {{ title }}
     </span>
@@ -48,6 +49,7 @@
       <span
         v-for="page in visibleListedPages"
         :key="`page-${page.id}`"
+        class="pure-navigation-preview__link"
       >
         {{ page.title }}
       </span>
@@ -55,6 +57,7 @@
       <span
         v-for="(item, index) in customLinks"
         :key="`custom-${index}`"
+        class="pure-navigation-preview__link"
       >
         {{ item.label}}
       </span>
@@ -70,7 +73,9 @@
 </template>
 
 <script>
+import navigationPreview from "../navigationPreview.js";
 export default {
+  mixins: [navigationPreview],
   props: { content: { type: Object, default: () => ({}) } },
   data() {
     return {
@@ -123,8 +128,7 @@ export default {
       return links.filter(item =>
         item.label?.trim() &&
         (
-          item.link ||
-          item.anchor?.trim()
+          this.hasLink(item)
         )
       );
     },

@@ -10,17 +10,18 @@
         :key="`footer-column-${columnIndex}`"
         class="pure-site-footer-navigation-preview__column"
       >
-        <strong
+        <div
           v-if="column.title && column.title.trim()"
           class="pure-site-footer-navigation-preview__title"
         >
           {{ column.title }}
-        </strong>
+        </div>
 
         <div class="pure-site-footer-navigation-preview__items">
           <span
             v-for="(item, itemIndex) in visibleItems(column.items)"
             :key="`footer-item-${columnIndex}-${itemIndex}`"
+            :class="{ 'pure-navigation-preview__link': hasLink(item) }"
           >
             {{ item.label }}
           </span>
@@ -38,8 +39,10 @@
 </template>
 
 <script>
+import navigationPreview from "../navigationPreview.js";
 export default {
   props: { content: { type: Object, default: () => ({}) } },
+  mixins: [navigationPreview],
   computed: {
     direction() {
       const value = this.content.direction;
@@ -52,23 +55,13 @@ export default {
         : "s";
     },
     previewStyle() {
-      const gaps = {
-        none: "0px",
-        xxs: "0.375rem",
-        xs: "0.75rem",
-        s: "1rem",
-        m: "1.625rem",
-        l: "2.625rem",
-        xl: "4.236rem",
-        xxl: "6.854rem",
-        "3xl": "11.09rem",
-        "4xl": "17.944rem"
-      };
-
-      return {
-        flexDirection: this.direction,
-        gap: gaps[this.gap] || gaps.s
-      };
+      const phi = 1.618;
+      const wide = this.editorWidth >= 600;
+      const gaps = { none: 0, xxs: 1 / phi ** 2, xs: 1 / 1.309, s: 1,
+        m: phi, l: phi ** 2, xl: phi ** 3, xxl: phi ** (wide ? 4 : 3),
+        '3xl': phi ** (wide ? 5 : 3), '4xl': phi ** (wide ? 6 : 3) };
+      return { ...this.navigationStyle, flexDirection: this.direction,
+        gap: `${gaps[this.gap] ?? 1}em` };
     },
     columns() {
       const columns = Array.isArray(this.content.columns)
