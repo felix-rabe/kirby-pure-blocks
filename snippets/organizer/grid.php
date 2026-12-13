@@ -8,6 +8,7 @@ $organizerId       = (string)($grid['organizerId'] ?? uniqid('organizer-', true)
 $layoutMode        = (string)($grid['layoutMode'] ?? 'grid');
 $widthMode         = (string)($grid['widthMode'] ?? 'span');
 $showTags          = (bool)($grid['showTags'] ?? false);
+$tagsOutside       = ($grid['tagsPosition'] ?? 'inside') === 'outside';
 $showGroups        = (bool)($grid['showGroups'] ?? false);
 $showPageTitle     = (bool)($grid['showPageTitle'] ?? false);
 $showMeta          = $showTags || $showGroups || $showPageTitle;
@@ -52,8 +53,8 @@ $groupKey          = (string)($groupKey ?? 'all');
       $firstThumbnailType  = $firstThumbnailBlock ? $firstThumbnailBlock->type() : null;
       $mediaThumbnailTypes = ['pure-image', 'pure-video', 'pure-swiper', 'image', 'video'];
       $metaInFlow = ($showTags || $showGroups)
-          && $firstThumbnailType !== null
-          && !in_array($firstThumbnailType, $mediaThumbnailTypes, true);
+          && ($tagsOutside || ($firstThumbnailType !== null
+          && !in_array($firstThumbnailType, $mediaThumbnailTypes, true)));
 
       $innerWrapperClasses = classList([
           'item-inner-wrapper',
@@ -71,7 +72,7 @@ $groupKey          = (string)($groupKey ?? 'all');
          data-span="<?= $thumbnailWidth ?>">
 
       <div class="<?= $innerWrapperClasses ?>">
-        <?php if ($metaInFlow): ?>
+        <?php if ($metaInFlow && (!$tagsOutside || ($showTags && $tags) || ($showGroups && $groups) || $year)): ?>
           <div class="meta-wrapper meta-wrapper--flow">
             <div class="meta-infos-wrapper">
               <?php if (($showTags && !empty($tags)) || ($showGroups && !empty($groups))): ?>

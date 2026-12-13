@@ -244,7 +244,11 @@ export default {
       if (this.filterMulti) indicators.push("Multi-select");
       if (this.filterSticky) indicators.push("Sticky Filter");
       if (this.itemScaler) indicators.push("Scaler");
-      if (this.showTags) indicators.push("Tags");
+      if (this.showTags) indicators.push(
+        (this.content.tagsposition ?? this.content.tagsPosition) === "outside"
+          ? "Tags Outside"
+          : "Tags Inside"
+      );
       if (this.showGroups) indicators.push("Groups");
       if (this.showPageTitle) indicators.push("Page Title");
       return indicators;

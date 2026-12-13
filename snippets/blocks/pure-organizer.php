@@ -135,6 +135,7 @@ $gridSettings = [
     'filterSticky'           => $filterSticky,
     'stickyFilterTop'        => $stickyFilterTop,
     'showTags'               => $showTags,
+    'tagsPosition'           => $block->tagsPosition()->or('inside')->value(),
     'showGroups'             => $showGroups,
     'showPageTitle'          => $showPageTitle,
 ];
