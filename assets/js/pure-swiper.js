@@ -216,7 +216,6 @@ function mount(scope) {
     });
 }
 
-const registry = window.__pureModules ||= new Map();
 let current;
 const module = { init() {
   module.destroy();
@@ -228,7 +227,5 @@ const module = { init() {
   };
   mount(scope);
 }, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
-registry.set('swiper', module);
-if (false || document.readyState !== 'loading') module.init();
-else document.addEventListener('DOMContentLoaded', () => module.init(), { once: true });
+Pure.register('swiper', module);
 })();

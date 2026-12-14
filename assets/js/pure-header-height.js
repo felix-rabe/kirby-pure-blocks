@@ -58,7 +58,6 @@ function mount(scope) {
   scope.cleanups.push(window[key]);
 }
 
-const registry = window.__pureModules ||= new Map();
 let current;
 const module = { init() {
   module.destroy();
@@ -70,7 +69,5 @@ const module = { init() {
   };
   mount(scope);
 }, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
-registry.set('header-height', module);
-if (true || document.readyState !== 'loading') module.init();
-else document.addEventListener('DOMContentLoaded', () => module.init(), { once: true });
+Pure.register('header-height', module, { immediate: true });
 })();
