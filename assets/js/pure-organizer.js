@@ -1,4 +1,5 @@
-(function () {
+(() => {
+function mount(scope) {
     const DESKTOP_MIN = 992;
 
     const parseNumber = (value, fallback = 0) => {
@@ -171,6 +172,7 @@
     };
 
     const layout = (grid) => {
+        if (scope.disposed) return;
         if (!grid) return;
 
         const items = visibleItems(grid);
@@ -206,13 +208,13 @@
 
     const scheduleLayout = (grid) => {
         cancelAnimationFrame(grid._pureOrganizerFrame);
-        grid._pureOrganizerFrame = requestAnimationFrame(() => layout(grid));
+        grid._pureOrganizerFrame = scope.frame(() => layout(grid));
     };
 
     const bindMediaRelayout = (grid) => {
         grid.querySelectorAll('img').forEach(img => {
-            img.addEventListener('load', () => scheduleLayout(grid));
-            img.addEventListener('error', () => scheduleLayout(grid));
+            scope.listen(img, 'load', () => scheduleLayout(grid));
+            scope.listen(img, 'error', () => scheduleLayout(grid));
 
             if (img.complete && typeof img.decode === 'function') {
                 img.decode().catch(() => undefined).then(() => scheduleLayout(grid));
@@ -221,12 +223,12 @@
 
         grid.querySelectorAll('video').forEach(video => {
             ['loadedmetadata', 'loadeddata', 'canplay', 'error'].forEach(eventName => {
-                video.addEventListener(eventName, () => scheduleLayout(grid));
+                scope.listen(video, eventName, () => scheduleLayout(grid));
             });
         });
 
         grid.querySelectorAll('iframe').forEach(iframe => {
-            iframe.addEventListener('load', () => scheduleLayout(grid));
+            scope.listen(iframe, 'load', () => scheduleLayout(grid));
         });
     };
 
@@ -259,8 +261,8 @@
                 resolve();
             };
 
-            video.addEventListener('loadedmetadata', finish, { once: true });
-            video.addEventListener('error', finish, { once: true });
+            scope.listen(video, 'loadedmetadata', finish, { once: true });
+            scope.listen(video, 'error', finish, { once: true });
 
             if (video.readyState >= 1) finish();
         });
@@ -269,12 +271,12 @@
             Promise.all(pendingVideos.map(waitForVideo)),
             // Never hold the page indefinitely if a video cannot provide
             // metadata (offline source, stalled request, unsupported file).
-            new Promise(resolve => window.setTimeout(resolve, 1500)),
+            new Promise(resolve => scope.timeout(resolve, 1500)),
         ]).then(() => new Promise(resolve => {
             // Media events schedule organizer relayouts via requestAnimationFrame.
             // Let those finish, then commit one final synchronous geometry pass.
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
+            scope.frame(() => {
+                scope.frame(() => {
                     layout(grid);
                     resolve();
                 });
@@ -286,9 +288,9 @@
         if (grid.dataset.pureOrganizerReady === 'true') return Promise.resolve();
         grid.dataset.pureOrganizerReady = 'true';
 
-        const scope = grid.closest('.thumbnail-scope') || grid.parentElement || document;
+        const gridScope = grid.closest('.thumbnail-scope') || grid.parentElement || document;
         const organizerId = grid.dataset.organizerId || grid.dataset.gridId || String(index);
-        const scaleInput = scope.querySelector(
+        const scaleInput = gridScope.querySelector(
             `.pure-organizer-scale[data-organizer-scale-for="${CSS.escape(organizerId)}"]`
         );
 
@@ -304,13 +306,13 @@
                 scheduleLayout(grid);
             };
 
-            scaleInput.addEventListener('input', updateScale);
+            scope.listen(scaleInput, 'input', updateScale);
             updateScale();
         } else {
             grid.style.setProperty('--scale', '1');
         }
 
-        const observer = new ResizeObserver(() => scheduleLayout(grid));
+        const observer = scope.observer(ResizeObserver, () => scheduleLayout(grid));
         observer.observe(grid);
         visibleItems(grid).forEach(item => observer.observe(item));
 
@@ -336,8 +338,8 @@
         // the initial layout is ready. This keeps items above the restored
         // viewport hidden until the user actually scrolls back to them.
         return new Promise(resolve => {
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
+            scope.frame(() => {
+                scope.frame(() => {
                     layout(grid);
                     resolve();
                 });
@@ -350,12 +352,12 @@
             const header = item.querySelector('.pure-organizer-item-list-item-header');
             if (!header) return;
 
-            header.addEventListener('click', e => {
+            scope.listen(header, 'click', e => {
                 if (header.querySelector('a') && e.target.closest('a')) e.preventDefault();
                 item.classList.toggle('is-open');
             });
 
-            header.addEventListener('keydown', e => {
+            scope.listen(header, 'keydown', e => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     item.classList.toggle('is-open');
@@ -381,6 +383,141 @@
     // Unlazy initialize while organizer items still have their pre-layout
     // positions, which can make off-screen images appear viewport-adjacent.
     initAccordions();
+function initFilter(root) {
+
+  const cfg = JSON.parse(root.dataset.filterConfig);
+  const filterScope = root.closest('.' + cfg.scopeClass) || document;
+  const gridElements = Array.from(filterScope.querySelectorAll('.pure-organizer'));
+  if (!gridElements.length) return;
+
+  const items = gridElements.flatMap(gridElement =>
+    Array.from(gridElement.querySelectorAll(cfg.itemSelector))
+  );
+  const allButton = root.querySelector('.filter-btn-all');
+  const emptyMessage = filterScope.querySelector('.pure-organizer-filter-empty');
+
+  let activeFilters = { tag: [], group: [], year: [] };
+
+  function applyFilter() {
+    const shown = items.filter(item => {
+      if (activeFilters.tag.length === 0 && activeFilters.group.length === 0 && activeFilters.year.length === 0) return true;
+
+      const itemTags = (item.getAttribute('data-tags') || '')
+        .split(',')
+        .map(t => t.trim().toLowerCase())
+        .filter(Boolean);
+
+      const itemGroups = (item.getAttribute('data-groups') || '')
+        .split(',')
+        .map(g => g.trim().toLowerCase())
+        .filter(Boolean);
+
+      const itemYear = (item.getAttribute('data-year') || '').trim();
+
+      const matchesTag = activeFilters.tag.length === 0 ||
+        activeFilters.tag.some(f =>
+          item.classList.contains('tag-' + f) ||
+          itemTags.includes(f.replace(/-/g, ' '))
+        );
+
+      const matchesGroup = activeFilters.group.length === 0 ||
+        activeFilters.group.some(f =>
+          item.classList.contains('group-' + f) ||
+          itemGroups.includes(f.replace(/-/g, ' '))
+        );
+
+      const matchesYear = activeFilters.year.length === 0 ||
+        activeFilters.year.some(f =>
+          item.classList.contains('year-' + f) ||
+          itemYear === f
+        );
+
+      return matchesTag && matchesGroup && matchesYear;
+    });
+
+    const hasActiveFilter =
+      activeFilters.tag.length > 0 || activeFilters.group.length > 0 || activeFilters.year.length > 0;
+
+    const reveal = [];
+
+    if (emptyMessage) {
+      const showEmpty = hasActiveFilter && shown.length === 0;
+      if (showEmpty && emptyMessage.hidden) {
+        emptyMessage.hidden = false;
+        const effect = root.getAttribute('data-on-scroll-transition');
+        if (effect) {
+          emptyMessage.setAttribute('data-on-scroll-transition', effect);
+          reveal.push(emptyMessage);
+        }
+      } else if (!showEmpty) {
+        emptyMessage.hidden = true;
+        emptyMessage.classList.remove('visible');
+        emptyMessage.removeAttribute('data-on-scroll-transition');
+      }
+    }
+
+    const shownSet = new Set(shown);
+    items.forEach(item => {
+      item.style.display = shownSet.has(item) ? '' : 'none';
+    });
+
+    if (window.PureOrganizer) {
+      gridElements.forEach(gridElement => window.PureOrganizer.layout(gridElement));
+    }
+
+    if (window.updateFirstVisibleClass) {
+      window.updateFirstVisibleClass();
+    }
+
+    reveal.push(...shown);
+    if (window.replayOnScrollTransitions) {
+      window.replayOnScrollTransitions(reveal);
+    } else {
+      // No global transition script (or an older Core): show immediately.
+      reveal.forEach(el => el.classList.add('visible'));
+    }
+  }
+
+  scope.listen(root, 'click', e => {
+    const btn = e.target.closest('.filter-btn[data-type]');
+    if (!btn) return;
+
+    const type = btn.dataset.type;
+    const val = btn.dataset.value;
+
+    if (type === 'all') {
+      activeFilters.tag = [];
+      activeFilters.group = [];
+      activeFilters.year = [];
+    } else {
+      const idx = activeFilters[type].indexOf(val);
+
+      if (idx > -1) {
+        activeFilters[type].splice(idx, 1);
+      } else {
+        if (!cfg.multi) activeFilters[type] = [];
+        activeFilters[type].push(val);
+      }
+    }
+
+    if (allButton) {
+      allButton.classList.toggle(
+        'active',
+        activeFilters.tag.length === 0 && activeFilters.group.length === 0 && activeFilters.year.length === 0
+      );
+    }
+
+    root.querySelectorAll('.filter-btn[data-type]').forEach(b => {
+      if (b.dataset.type !== 'all') {
+        b.classList.toggle('active', activeFilters[b.dataset.type].includes(b.dataset.value));
+      }
+    });
+
+    applyFilter();
+  });
+}
+
+    document.querySelectorAll('[data-filter-buttons]').forEach(initFilter);
 
     const grids = Array.from(
         document.querySelectorAll('.pure-organizer[data-layout]')
@@ -389,4 +526,21 @@
     Promise.all(grids.map(initGrid))
         .catch(() => undefined)
         .then(() => resolveInitialReady());
+}
+
+const registry = window.__pureModules ||= new Map();
+let current;
+const module = { init() {
+  module.destroy();
+  const scope = current = { disposed: false, cleanups: [],
+    listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
+    observer(Type, callback, options) { const observer = new Type((...args) => { if (!this.disposed) callback(...args); }, options); this.cleanups.push(() => observer.disconnect()); return observer; },
+    frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
+    timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
+  };
+  mount(scope);
+}, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
+registry.set('organizer', module);
+if (true || document.readyState !== 'loading') module.init();
+else document.addEventListener('DOMContentLoaded', () => module.init(), { once: true });
 })();

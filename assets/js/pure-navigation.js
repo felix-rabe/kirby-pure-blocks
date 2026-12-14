@@ -1,5 +1,6 @@
-// Pure Navigation
 (() => {
+// Pure Navigation
+function mount(scope) {
   function initPureNavigation() {
     const navigations = document.querySelectorAll(".pure-navigation");
 
@@ -70,7 +71,7 @@
       };
 
       if (isMobile && toggle) {
-        toggle.addEventListener("click", () => {
+        scope.listen(toggle, "click", () => {
           if (
             navigation.classList.contains(
               "pure-navigation--open"
@@ -85,16 +86,16 @@
         navigation
           .querySelectorAll(".pure-navigation__menu a")
           .forEach((link) => {
-            link.addEventListener("click", closeMenu);
+            scope.listen(link, "click", closeMenu);
           });
 
-        window.addEventListener("resize", () => {
+        scope.listen(window, "resize", () => {
           if (window.innerWidth >= 992) {
             closeMenu();
           }
         });
 
-        document.addEventListener("keydown", (event) => {
+        scope.listen(document, "keydown", (event) => {
           if (
             event.key === "Escape" &&
             navigation.classList.contains(
@@ -134,7 +135,7 @@
         );
       }
 
-      document.addEventListener("click", (event) => {
+      scope.listen(document, "click", (event) => {
         const link = event.target.closest("a[href]");
 
         if (!isSamePageAnchor(link)) return;
@@ -172,7 +173,7 @@
         ticking = false;
       };
 
-      window.addEventListener(
+      scope.listen(window, 
         "scroll",
         () => {
           if (ignoreAnchorScroll) {
@@ -183,14 +184,14 @@
             }
 
             anchorScrollEndTimer =
-              window.setTimeout(() => {
+              scope.timeout(() => {
                 ignoreAnchorScroll = false;
                 lastScrollY = window.scrollY;
               }, 150);
           }
 
           if (!ticking) {
-            window.requestAnimationFrame(
+            scope.frame(
               updateNavigation
             );
 
@@ -203,17 +204,22 @@
   }
 
 
-  /*
-   * Init
-   */
+  initPureNavigation();
+}
 
-  if (document.readyState === "loading") {
-    document.addEventListener(
-      "DOMContentLoaded",
-      initPureNavigation,
-      { once: true }
-    );
-  } else {
-    initPureNavigation();
-  }
+const registry = window.__pureModules ||= new Map();
+let current;
+const module = { init() {
+  module.destroy();
+  const scope = current = { disposed: false, cleanups: [],
+    listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
+    observer(Type, callback, options) { const observer = new Type((...args) => { if (!this.disposed) callback(...args); }, options); this.cleanups.push(() => observer.disconnect()); return observer; },
+    frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
+    timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
+  };
+  mount(scope);
+}, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
+registry.set('navigation', module);
+if (false || document.readyState !== 'loading') module.init();
+else document.addEventListener('DOMContentLoaded', () => module.init(), { once: true });
 })();

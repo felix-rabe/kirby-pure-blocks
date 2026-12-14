@@ -1,3 +1,4 @@
+(() => {
 /**
  * Parvus integration for Pure image + Kirby-hosted video lightboxes.
  *
@@ -5,7 +6,7 @@
  * For a Pure Video trigger, its helper image is retained for Parvus' own
  * bookkeeping while a real <video> is mounted into the active slide.
  */
-document.addEventListener("DOMContentLoaded", () => {
+function mount(scope) {
     let prvs = null;
     let observer = null;
     let activeTrigger = null;
@@ -64,7 +65,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (switching) {
                 // Hide only the handoff paint; do not change the saved inline style.
                 video.classList.add('pure-parvus-switch-handoff');
-                requestAnimationFrame(() => requestAnimationFrame(() => {
+                scope.frame(() => scope.frame(() => {
                     video.classList.remove('pure-parvus-switch-handoff');
                 }));
             }
@@ -84,7 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const slider = state.video.closest('.parvus__slider');
         // Parvus has already changed the slider transform at select time.
         // Keep the outgoing video inside its slide until that motion ends.
-        requestAnimationFrame(() => {
+        scope.frame(() => {
             if (!outgoingVideos.has(state)) return;
             const animations = slider?.getAnimations?.().filter(animation =>
                 animation.transitionProperty === 'transform') || [];
@@ -93,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     .then(() => finishOutgoing(state));
             } else {
                 // Older browsers may not expose CSS transitions through WAAPI.
-                setTimeout(() => finishOutgoing(state), zoomOptions(state.video).duration);
+                scope.timeout(() => finishOutgoing(state), zoomOptions(state.video).duration);
             }
         });
     }
@@ -135,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Capture the actual video trigger before Parvus handles the click.
     // This is intentionally independent of Parvus' custom-event payload.
-    document.addEventListener('click', event => {
+    scope.listen(document, 'click', event => {
         const trigger = event.target.closest(selector);
         if (!trigger) return;
         // Always update the pending source. Clicking an image after a video must
@@ -183,7 +184,7 @@ document.addEventListener("DOMContentLoaded", () => {
             removeMountedVideos();
         };
         if (!source || !video.classList.contains('is-visible')) {
-            requestAnimationFrame(finish);
+            scope.frame(finish);
             return;
         }
         const target = source.getBoundingClientRect();
@@ -281,14 +282,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function sync() {
         if (mountVideo()) return;
-        requestAnimationFrame(mountVideo);
+        scope.frame(mountVideo);
     }
 
     function observe() {
         observer?.disconnect();
         const root = document.querySelector('.parvus');
         if (!root) return;
-        observer = new MutationObserver(sync);
+        observer = scope.observer(MutationObserver, sync);
         observer.observe(root, {
             childList: true,
             subtree: true,
@@ -321,7 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
             observe();
             const root = document.querySelector('.parvus');
             if (root) {
-                thumbnailObserver = new MutationObserver(syncThumbnail);
+                thumbnailObserver = scope.observer(MutationObserver, syncThumbnail);
                 thumbnailObserver.observe(root, {
                     subtree: true,
                     childList: true,
@@ -371,5 +372,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     init();
-    window.addEventListener('resize', init);
-});
+    scope.listen(window, 'resize', init);
+    scope.cleanups.push(() => { videoAnimation?.cancel(); hideThumbnail(); for (const state of outgoingVideos) finishOutgoing(state); removeMountedVideos(); prvs?.destroy(); });
+}
+
+const registry = window.__pureModules ||= new Map();
+let current;
+const module = { init() {
+  module.destroy();
+  const scope = current = { disposed: false, cleanups: [],
+    listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
+    observer(Type, callback, options) { const observer = new Type((...args) => { if (!this.disposed) callback(...args); }, options); this.cleanups.push(() => observer.disconnect()); return observer; },
+    frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
+    timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
+  };
+  mount(scope);
+}, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
+registry.set('parvus-video', module);
+if (false || document.readyState !== 'loading') module.init();
+else document.addEventListener('DOMContentLoaded', () => module.init(), { once: true });
+})();

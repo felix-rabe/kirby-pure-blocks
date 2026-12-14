@@ -1,4 +1,5 @@
-document.addEventListener('DOMContentLoaded', () => {
+(() => {
+function mount(scope) {
     const swiperContainers = document.querySelectorAll('.pure-swiper .swiper');
 
     swiperContainers.forEach(container => {
@@ -51,8 +52,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 img.style.visibility = '';
                 placeholder.remove();
             };
-            img.addEventListener('load', ready, { once: true });
-            img.addEventListener('error', () => {
+            scope.listen(img, 'load', ready, { once: true });
+            scope.listen(img, 'error', () => {
                 img.removeEventListener('load', ready);
                 // Keep the placeholder if the real image fails.
             }, { once: true });
@@ -96,10 +97,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (placeholder && poster.naturalWidth > 0) placeholder.remove();
             };
             if (poster) {
-                poster.addEventListener('load', posterReady);
+                scope.listen(poster, 'load', posterReady);
                 if (poster.complete && poster.naturalWidth > 0) posterReady();
             }
-            video.addEventListener('playing', () => {
+            scope.listen(video, 'playing', () => {
                 if (video.hasAttribute('src') && !video.paused) {
                     wrapper.classList.add('pure-swiper-video-playing');
                 }
@@ -210,6 +211,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Initialize Swiper
-        new Swiper(swiperId, swiperOptions);
+        const instance = new Swiper(swiperId, swiperOptions);
+        scope.cleanups.push(() => instance.destroy(true, true));
     });
-});
+}
+
+const registry = window.__pureModules ||= new Map();
+let current;
+const module = { init() {
+  module.destroy();
+  const scope = current = { disposed: false, cleanups: [],
+    listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
+    observer(Type, callback, options) { const observer = new Type((...args) => { if (!this.disposed) callback(...args); }, options); this.cleanups.push(() => observer.disconnect()); return observer; },
+    frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
+    timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
+  };
+  mount(scope);
+}, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
+registry.set('swiper', module);
+if (false || document.readyState !== 'loading') module.init();
+else document.addEventListener('DOMContentLoaded', () => module.init(), { once: true });
+})();

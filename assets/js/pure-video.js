@@ -1,10 +1,11 @@
-document.addEventListener("DOMContentLoaded", function () {
+(() => {
+function mount(scope) {
 
   // --- Lazy-load self-hosted videos ---
   var lazyVideos = [].slice.call(document.querySelectorAll("video[data-src]"));
 
   if ("IntersectionObserver" in window) {
-    var videoObserver = new IntersectionObserver(function (entries, observer) {
+    var videoObserver = scope.observer(IntersectionObserver, function (entries, observer) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
           var video = entry.target;
@@ -46,7 +47,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // --- Hide pseudo-thumbhash when self-hosted video loads ---
   document.querySelectorAll("video[data-src]").forEach(function (video) {
-    video.addEventListener("loadeddata", function () {
+    scope.listen(video, "loadeddata", function () {
       const figure = video.closest("figure");
 
       if (figure) {
@@ -61,7 +62,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // --- External videos: button-only click ---
   document.querySelectorAll(".pure-video__consent-button").forEach(function (btn) {
-    btn.addEventListener("click", function (e) {
+    scope.listen(btn, "click", function (e) {
       e.stopPropagation();
 
       var iframeSrc = btn.dataset.src;
@@ -98,4 +99,21 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-});
+}
+
+const registry = window.__pureModules ||= new Map();
+let current;
+const module = { init() {
+  module.destroy();
+  const scope = current = { disposed: false, cleanups: [],
+    listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
+    observer(Type, callback, options) { const observer = new Type((...args) => { if (!this.disposed) callback(...args); }, options); this.cleanups.push(() => observer.disconnect()); return observer; },
+    frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
+    timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
+  };
+  mount(scope);
+}, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
+registry.set('video', module);
+if (false || document.readyState !== 'loading') module.init();
+else document.addEventListener('DOMContentLoaded', () => module.init(), { once: true });
+})();
