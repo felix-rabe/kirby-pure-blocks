@@ -1,11 +1,28 @@
 (() => {
 // Pure Navigation
+let outgoingHidden = [];
+let incomingHidden = [];
+const navigationParents = () => [...new Set([...document.querySelectorAll(".pure-navigation--hide-on-scroll")].map(n => n.closest("header") || n))];
+document.addEventListener("pure:beforeNavigate", () => {
+  outgoingHidden = [];
+  incomingHidden = [];
+});
+document.addEventListener("pure:beforeSwap", () => {
+  outgoingHidden = navigationParents().map(parent => parent.classList.contains("is-hidden"));
+});
+document.addEventListener("pure:afterSwap", () => {
+  incomingHidden = outgoingHidden;
+  outgoingHidden = [];
+});
 function mount(scope) {
   function initPureNavigation() {
     const navigations = document.querySelectorAll(".pure-navigation");
 
     if (!navigations.length) return;
 
+    const parents = navigationParents();
+    const hidden = incomingHidden;
+    incomingHidden = [];
     navigations.forEach((navigation) => {
       const parent = navigation.closest("header") || navigation;
       const toggle = navigation.querySelector(".pure-navigation__toggle");
@@ -114,6 +131,17 @@ function mount(scope) {
 
       if (!hideOnScroll) return;
 
+      let pendingReveal = hidden[parents.indexOf(parent)] === true;
+      if (pendingReveal) {
+        parent.classList.add("is-hidden");
+        scope.listen(document, "pure:afterNavigate", () => {
+          scope.frame(() => scope.frame(() => {
+            pendingReveal = false;
+            lastScrollY = window.scrollY;
+            parent.classList.remove("is-hidden");
+          }));
+        }, { once: true });
+      }
       let lastScrollY = window.scrollY;
       let ticking = false;
       let ignoreAnchorScroll = false;
@@ -148,6 +176,7 @@ function mount(scope) {
       });
 
       const updateNavigation = () => {
+        if (pendingReveal) { ticking = false; return; }
         const currentScrollY = window.scrollY;
         const difference =
           currentScrollY - lastScrollY;
