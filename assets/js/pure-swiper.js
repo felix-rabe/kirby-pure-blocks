@@ -64,7 +64,9 @@ function mount(scope) {
             if (img.dataset.swiperSrcset) img.srcset = img.dataset.swiperSrcset;
             img.src = img.dataset.swiperSrc;
         };
+        let mediaReady = !window.IntersectionObserver;
         const syncImages = swiper => {
+            if (!mediaReady) return;
             const slides = Array.from(swiper.slides || []);
             if (!slides.length) return;
             const count = Math.max(1, Math.ceil(Number(swiper.params.slidesPerView) || 1));
@@ -117,6 +119,7 @@ function mount(scope) {
             }
         };
         const syncVideos = swiper => {
+            if (!mediaReady) return;
             const slides = Array.from(swiper.slides || []);
             const activeIndex = swiper.activeIndex || 0;
             const visible = new Set([slides[activeIndex]]);
@@ -213,6 +216,18 @@ function mount(scope) {
         // Initialize Swiper
         const instance = new Swiper(swiperId, swiperOptions);
         scope.cleanups.push(() => instance.destroy(true, true));
+        if (!mediaReady) {
+            instance.autoplay?.stop();
+            const observer = scope.observer(IntersectionObserver, entries => {
+                if (!entries.some(entry => entry.isIntersecting)) return;
+                mediaReady = true;
+                observer.disconnect();
+                syncImages(instance);
+                syncVideos(instance);
+                if (enableAutoplay) instance.autoplay?.start();
+            }, { rootMargin: '200px 0px', threshold: 0 });
+            observer.observe(container);
+        }
     });
 }
 
