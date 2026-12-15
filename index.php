@@ -174,44 +174,33 @@ Kirby::plugin('kirbypure/blocks', [
              * and Pure overrides can overwrite vendor defaults.
              */
             $vendorStylesheets = [
-                '/media/plugins/kirbypure/blocks/css/parvus.min.css',
-                '/media/plugins/kirbypure/blocks/css/swiper-bundle.min.css',
+                'css/parvus.min.css',
+                'css/swiper-bundle.min.css',
             ];
 
             /*
              * Pure Blocks CSS
              */
             $stylesheets = [
-                '/media/plugins/kirbypure/blocks/css/pure-navigation.css',
-                '/media/plugins/kirbypure/blocks/css/pure-organizer.css',
-                '/media/plugins/kirbypure/blocks/css/pure-blocks.css',
-                '/media/plugins/kirbypure/blocks/css/pure-accordion.css',
-                '/media/plugins/kirbypure/blocks/css/pure-parvus.css',
-                '/media/plugins/kirbypure/blocks/css/pure-swiper.css',
+                'css/pure-navigation.css',
+                'css/pure-organizer.css',
+                'css/pure-blocks.css',
+                'css/pure-accordion.css',
+                'css/pure-parvus.css',
+                'css/pure-swiper.css',
             ];
-
-            // Use content hashes from original assets for cache busting; keep Kirby media URLs.
-            $assetUrl = static function (string $path): string {
-                $relative = preg_replace('~^/media/plugins/kirbypure/blocks/~', '', $path);
-                $original = __DIR__ . '/assets/' . $relative;
-                $url = url(ltrim($path, '/'));
-
-                return is_file($original)
-                    ? $url . (str_contains($url, '?') ? '&' : '?') . 'v=' . substr(hash_file('sha256', $original), 0, 12)
-                    : $url;
-            };
 
             $vendorCss = '';
             $css = '';
 
             foreach ($vendorStylesheets as $path) {
-                $vendorCss .= css($assetUrl($path));
+                $vendorCss .= pureCss('kirbypure/blocks', $path);
 
                 $vendorCss .= PHP_EOL;
             }
 
             foreach ($stylesheets as $path) {
-                $css .= css($assetUrl($path));
+                $css .= pureCss('kirbypure/blocks', $path);
 
                 $css .= PHP_EOL;
             }
@@ -239,22 +228,22 @@ Kirby::plugin('kirbypure/blocks', [
             $javascript = [
 
                 // Vendor libraries
-                '/media/plugins/kirbypure/blocks/js/parvus.min.js',
-                '/media/plugins/kirbypure/blocks/js/swiper-bundle.min.js',
+                'js/parvus.min.js',
+                'js/swiper-bundle.min.js',
 
                 // Pure Blocks
-                '/media/plugins/kirbypure/blocks/js/pure-navigation.js',
-                '/media/plugins/kirbypure/blocks/js/pure-header-height.js',
-                '/media/plugins/kirbypure/blocks/js/pure-organizer.js',
-                '/media/plugins/kirbypure/blocks/js/pure-parvus-video.js',
-                '/media/plugins/kirbypure/blocks/js/pure-swiper.js',
-                '/media/plugins/kirbypure/blocks/js/pure-video.js',
+                'js/pure-navigation.js',
+                'js/pure-header-height.js',
+                'js/pure-organizer.js',
+                'js/pure-parvus-video.js',
+                'js/pure-swiper.js',
+                'js/pure-video.js',
             ];
 
             $js = '';
 
             foreach ($javascript as $path) {
-                $js .= js($assetUrl($path));
+                $js .= pureJs('kirbypure/blocks', $path, seamlessNavigation: true);
 
                 $js .= PHP_EOL;
             }
@@ -263,20 +252,10 @@ Kirby::plugin('kirbypure/blocks', [
              * Unlazy: load the library without automatic `init`.
              * Initialize only images prepared with data-src/data-srcset.
              */
-            $unlazyUrl = $assetUrl(
-                '/media/plugins/kirbypure/blocks/js/unlazy.with-hashing.iife.js'
+            $unlazy = str_replace('<script ', '<script defer ',
+                pureJs('kirbypure/blocks', 'js/unlazy.with-hashing.iife.js', seamlessNavigation: true) . PHP_EOL .
+                pureJs('kirbypure/blocks', 'js/pure-unlazy-init.js', seamlessNavigation: true)
             );
-            $unlazyInitUrl = $assetUrl(
-                '/media/plugins/kirbypure/blocks/js/pure-unlazy-init.js'
-            );
-
-            $unlazy =
-                '<script src="' .
-                htmlspecialchars($unlazyUrl, ENT_QUOTES, 'UTF-8') .
-                '" defer></script>' . PHP_EOL .
-                '<script src="' .
-                htmlspecialchars($unlazyInitUrl, ENT_QUOTES, 'UTF-8') .
-                '" defer></script>';
 
             $html = str_replace(
                 '</body>',
