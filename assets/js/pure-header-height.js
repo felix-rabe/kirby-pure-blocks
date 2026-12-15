@@ -1,5 +1,5 @@
 (() => {
-/* Keep the header-height helper safe across AJAX page transitions. */
+/* Keep the header-height helper safe across Seamless Navigation page transitions. */
 function mount(scope) {
   const key = '__pureHeaderHeightCleanup';
   if (typeof window[key] === 'function') window[key]();
