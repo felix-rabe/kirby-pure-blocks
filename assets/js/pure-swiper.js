@@ -1,13 +1,13 @@
 (() => {
-function mount(scope) {
-    const swiperContainers = document.querySelectorAll('.pure-swiper .swiper');
+function mount(scope, page) {
+    const swiperContainers = page.queryAll('.pure-swiper .swiper');
 
     swiperContainers.forEach(container => {
         // Retrieve settings from data attributes
         const effect = container.dataset.effect || 'slide';
         // ---- NEW: hide main overflow-x if effect is "cards" ----
         if (effect === 'cards') {
-            const mainEl = document.querySelector('main');
+            const mainEl = page.query('main');
             if (mainEl) mainEl.style.overflowX = 'hidden';
         }
         const loop = effect !== 'cards' && container.dataset.loop === 'true';
@@ -231,8 +231,9 @@ function mount(scope) {
     });
 }
 
+Pure.registerPage('swiper', () => {
 let current;
-const module = { init() {
+const module = { init(page = Pure.getPageContext?.() || { query: selector => document.querySelector(selector), queryAll: selector => [...document.querySelectorAll(selector)] }) {
   module.destroy();
   const scope = current = { disposed: false, cleanups: [],
     listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
@@ -240,7 +241,8 @@ const module = { init() {
     frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
     timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
   };
-  mount(scope);
+  mount(scope, page);
 }, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
-Pure.register('swiper', module);
+return module;
+});
 })();

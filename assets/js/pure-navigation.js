@@ -2,7 +2,7 @@
 // Pure Navigation
 let outgoingHidden = [];
 let incomingHidden = [];
-const navigationParents = () => [...new Set([...document.querySelectorAll(".pure-navigation--hide-on-scroll")].map(n => n.closest("header") || n))];
+const navigationParents = (page = Pure.getPageContext?.()) => [...new Set([...(page || { queryAll: selector => document.querySelectorAll(selector) }).queryAll(".pure-navigation--hide-on-scroll")].map(n => n.closest("header") || n))];
 document.addEventListener("pure:beforeNavigate", () => {
   outgoingHidden = [];
   incomingHidden = [];
@@ -14,13 +14,13 @@ document.addEventListener("pure:afterSwap", () => {
   incomingHidden = outgoingHidden;
   outgoingHidden = [];
 });
-function mount(scope) {
+function mount(scope, page) {
   function initPureNavigation() {
-    const navigations = document.querySelectorAll(".pure-navigation");
+    const navigations = page.queryAll(".pure-navigation");
 
     if (!navigations.length) return;
 
-    const parents = navigationParents();
+    const parents = navigationParents(page);
     const hidden = incomingHidden;
     incomingHidden = [];
     navigations.forEach((navigation) => {
@@ -237,7 +237,7 @@ function mount(scope) {
 }
 
 let current;
-const module = { init() {
+const module = { init(page = Pure.getPageContext?.() || { query: selector => document.querySelector(selector), queryAll: selector => [...document.querySelectorAll(selector)] }) {
   module.destroy();
   const scope = current = { disposed: false, cleanups: [],
     listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
@@ -245,7 +245,7 @@ const module = { init() {
     frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
     timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
   };
-  mount(scope);
+  mount(scope, page);
 }, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
 Pure.register('navigation', module);
 })();
