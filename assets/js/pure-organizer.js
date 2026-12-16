@@ -1,5 +1,5 @@
 (() => {
-function mount(scope) {
+function mount(scope, page) {
     const DESKTOP_MIN = 992;
 
     const parseNumber = (value, fallback = 0) => {
@@ -348,7 +348,7 @@ function mount(scope) {
     };
 
     const initAccordions = () => {
-        document.querySelectorAll('.pure-organizer-item-list-item.has-content').forEach(item => {
+        page.queryAll('.pure-organizer-item-list-item.has-content').forEach(item => {
             const header = item.querySelector('.pure-organizer-item-list-item-header');
             if (!header) return;
 
@@ -517,10 +517,10 @@ function initFilter(root) {
   });
 }
 
-    document.querySelectorAll('[data-filter-buttons]').forEach(initFilter);
+    page.queryAll('[data-filter-buttons]').forEach(initFilter);
 
     const grids = Array.from(
-        document.querySelectorAll('.pure-organizer[data-layout]')
+        page.queryAll('.pure-organizer[data-layout]')
     );
 
     Promise.all(grids.map(initGrid))
@@ -529,7 +529,7 @@ function initFilter(root) {
 }
 
 let current;
-const module = { init() {
+const module = { init(page = Pure.getPageContext?.() || { query: selector => document.querySelector(selector), queryAll: selector => [...document.querySelectorAll(selector)] }) {
   module.destroy();
   const scope = current = { disposed: false, cleanups: [],
     listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
@@ -537,7 +537,7 @@ const module = { init() {
     frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
     timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
   };
-  mount(scope);
+  mount(scope, page);
 }, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
 Pure.register('organizer', module, { immediate: true });
 })();

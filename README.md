@@ -240,6 +240,21 @@ Frontend functionality uses the bundled `Parvus`, `Swiper` and `Unlazy` librarie
 
 Third-party licenses are documented in `THIRD_PARTY_LICENSES`.
 
+## Seamless Navigation
+
+Pure Blocks 0.5.0 uses the page-context infrastructure
+introduced in Kirby Pure 0.5.0.
+
+Swiper, video and lazy-loading initialization support
+independent page instances. Navigation and Organizer
+queries respect the page context.
+
+This allows compatible components to be initialized before
+a custom page transition is performed.
+
+Use Kirby Pure and Pure Blocks 0.5.x together.
+Prepared page transitions remain experimental.
+
 ## License
 
 MIT © 2026 Felix Rabe

@@ -1,8 +1,8 @@
 (() => {
-function mount(scope) {
+function mount(scope, page) {
 
   // --- Lazy-load self-hosted videos ---
-  var lazyVideos = [].slice.call(document.querySelectorAll("video[data-src]"));
+  var lazyVideos = [].slice.call(page.queryAll("video[data-src]"));
 
   if ("IntersectionObserver" in window) {
     var videoObserver = scope.observer(IntersectionObserver, function (entries, observer) {
@@ -46,7 +46,7 @@ function mount(scope) {
   }
 
   // --- Hide pseudo-thumbhash when self-hosted video loads ---
-  document.querySelectorAll("video[data-src]").forEach(function (video) {
+  page.queryAll("video[data-src]").forEach(function (video) {
     scope.listen(video, "loadeddata", function () {
       const figure = video.closest("figure");
 
@@ -61,7 +61,7 @@ function mount(scope) {
   });
 
   // --- External videos: button-only click ---
-  document.querySelectorAll(".pure-video__consent-button").forEach(function (btn) {
+  page.queryAll(".pure-video__consent-button").forEach(function (btn) {
     scope.listen(btn, "click", function (e) {
       e.stopPropagation();
 
@@ -101,8 +101,9 @@ function mount(scope) {
 
 }
 
+Pure.registerPage('video', () => {
 let current;
-const module = { init() {
+const module = { init(page = Pure.getPageContext?.() || { query: selector => document.querySelector(selector), queryAll: selector => [...document.querySelectorAll(selector)] }) {
   module.destroy();
   const scope = current = { disposed: false, cleanups: [],
     listen(target, type, callback, options) { target.addEventListener(type, callback, options); this.cleanups.push(() => target.removeEventListener(type, callback, options)); },
@@ -110,7 +111,8 @@ const module = { init() {
     frame(callback) { return requestAnimationFrame((...args) => { if (!this.disposed) callback(...args); }); },
     timeout(callback, delay) { return setTimeout(() => { if (!this.disposed) callback(); }, delay); }
   };
-  mount(scope);
+  mount(scope, page);
 }, destroy() { if (!current) return; current.disposed = true; for (const cleanup of current.cleanups.reverse()) { try { cleanup(); } catch (error) { console.error(error); } } current = null; } };
-Pure.register('video', module);
+return module;
+});
 })();
