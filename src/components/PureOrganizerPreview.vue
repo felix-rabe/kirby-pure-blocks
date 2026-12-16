@@ -316,11 +316,16 @@ export default {
 
   mounted() {
     this.resizeObserver = new ResizeObserver(([entry]) => {
-      this.previewWidth = entry?.contentRect?.width || this.$refs.preview?.clientWidth || 0;
+      const field = this.$refs.preview?.closest('.k-blocks-field, .k-field[data-type="blocks"]') || this.$refs.preview?.closest('.k-field');
+      const target = field?.querySelector('.k-blocks-list, .k-blocks-empty, .k-blocks') || field;
+      this.previewWidth = target ? target.getBoundingClientRect().width : (entry?.contentRect?.width || 0);
       this.scheduleLayout();
     });
     if (this.$refs.preview) {
       this.resizeObserver.observe(this.$refs.preview);
+      const field = this.$refs.preview.closest('.k-blocks-field, .k-field[data-type="blocks"]') || this.$refs.preview.closest('.k-field');
+      const target = field?.querySelector('.k-blocks-list, .k-blocks-empty, .k-blocks') || field;
+      if (target) this.resizeObserver.observe(target);
     }
 
     this.$panel?.events?.on?.("page.sort", this.onPageChange);
@@ -446,9 +451,10 @@ export default {
       let x = 0, y = 0, rowHeight = 0;
       elements.forEach((element, index) => {
         const item = this.visibleItems[index];
-        const span = this.itemSpan(item);
+        const mobile = this.previewWidth > 0 && this.previewWidth < 600;
+        const span = mobile ? 12 : this.itemSpan(item);
         let width = columnWidth * span + gutterX * (span - 1);
-        if (this.itemWidthMode(item) === "minmax") {
+        if (!mobile && this.itemWidthMode(item) === "minmax") {
           const preferred = Math.max(mins[span - 1], Math.min(maxs[span - 1], width));
           const columns = Math.max(1, Math.floor((containerWidth + gutterX) / Math.max(1, preferred * .90 + gutterX)));
           width = (containerWidth - gutterX * (columns - 1)) / columns;
